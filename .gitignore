@@ -1,0 +1,9 @@
+node_modules/
+/dist/
+/data/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+.DS_Store
+vite.config.js*
