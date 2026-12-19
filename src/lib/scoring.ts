@@ -241,7 +241,7 @@ export function checkCoupleRoundAccess(
     };
   }
 
-  if (unlockedByAdmin) {
+  if (unlockedByAdmin || roundId === 'danceChance') {
     return { allowed: true, reasonType: null, message: '' };
   }
 

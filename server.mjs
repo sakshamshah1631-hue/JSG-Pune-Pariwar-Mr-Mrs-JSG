@@ -425,7 +425,7 @@ function checkCoupleRoundAccessServer(state, judgeId, roundId, coupleNo) {
     return { allowed: false, status: 400, message: `Couple #${coupleNo} is not eligible in this round.` };
   }
 
-  if (isRoundUnlockedOverrideServer(state, roundId)) {
+  if (isRoundUnlockedOverrideServer(state, roundId) || roundId === 'danceChance') {
     return { allowed: true };
   }
 

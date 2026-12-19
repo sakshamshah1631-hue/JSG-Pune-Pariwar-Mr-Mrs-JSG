@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Flame,
   Music,
   Pause,
@@ -7,6 +8,7 @@ import {
   RotateCcw,
   Sparkles,
   Timer,
+  Users,
 } from 'lucide-react';
 import { EventState, QuizTurnRecord, RoundId } from '../types/event';
 import {
@@ -75,8 +77,25 @@ export const StageHub: React.FC<StageHubProps> = ({
     [state]
   );
 
-  // Dance Pe Chance Maar Le 1.5-Minute Timer State
-  const [danceCoupleNo, setDanceCoupleNo] = useState<number>(top10Couples[0]?.srNo ?? 1);
+  // GF2 Dance Pe Chance: couples whose marks are ALREADY entered by all 3 judges are removed from selectable pool
+  const { remainingDanceCouples, completedDanceCouples } = useMemo(() => {
+    const judgeIds = ['mansvi', 'kamlesh', 'manesh'] as const;
+    const rem: typeof top10Couples = [];
+    const done: typeof top10Couples = [];
+    for (const c of top10Couples) {
+      const allSub = judgeIds.every((j) =>
+        Boolean(state.judgeRounds?.[j]?.danceChance?.[c.srNo]?.isSubmitted)
+      );
+      if (allSub) done.push(c);
+      else rem.push(c);
+    }
+    return { remainingDanceCouples: rem, completedDanceCouples: done };
+  }, [top10Couples, state.judgeRounds]);
+
+  // Dance Pe Chance Maar Le 1.5-Minute Batch Timer State (4-5 couples per one-shot performance)
+  const [selectedDanceBatch, setSelectedDanceBatch] = useState<number[]>(() =>
+    remainingDanceCouples.slice(0, 5).map((c) => c.srNo)
+  );
   const [danceMs, setDanceMs] = useState(DANCE_DURATION_MS);
   const [dancePhase, setDancePhase] = useState<'idle' | 'running' | 'paused' | 'ended'>('idle');
   const danceMsRef = useRef(danceMs);
@@ -84,10 +103,18 @@ export const StageHub: React.FC<StageHubProps> = ({
   const danceTickRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!top10Couples.some((c) => c.srNo === danceCoupleNo) && top10Couples[0]) {
-      setDanceCoupleNo(top10Couples[0].srNo);
-    }
-  }, [top10Couples, danceCoupleNo]);
+    const remSet = new Set(remainingDanceCouples.map((c) => c.srNo));
+    setSelectedDanceBatch((prev) => {
+      const filtered = prev.filter((sr) => remSet.has(sr));
+      return filtered.length === prev.length ? prev : filtered;
+    });
+  }, [remainingDanceCouples]);
+
+  const toggleDanceCouple = (srNo: number) => {
+    setSelectedDanceBatch((prev) =>
+      prev.includes(srNo) ? prev.filter((n) => n !== srNo) : [...prev, srNo]
+    );
+  };
 
   useEffect(() => {
     if (dancePhase !== 'running') {
@@ -273,119 +300,257 @@ export const StageHub: React.FC<StageHubProps> = ({
         </section>
       )}
 
-      {/* GF2: DANCE PE CHANCE MAAR LE */}
+      {/* GF2: DANCE PE CHANCE MAAR LE — BATCH OF 4–5 COUPLES IN ONE SHOT */}
       {tab === 'danceChance' && (
-        <section className="gala-surface rounded-2xl p-6 space-y-5 border-2 border-amber-400/50 text-center">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left border-b border-white/10 pb-4">
+        <section className="gala-surface rounded-2xl p-5 sm:p-6 space-y-5 border-2 border-amber-400/50">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Grand Finale Round 2 • Top 10 Finalists
+                Grand Finale Round 2 • Batch Performance (4–5 Couples in One Shot)
               </div>
               <h2 className="font-display text-2xl font-extrabold text-white flex items-center gap-2 mt-0.5">
                 <Music className="w-6 h-6 text-amber-400" />
                 GF2: Dance Pe Chance Maar Le
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                1.5-minute timer • Each judge scores <strong>0–200</strong> in 10-table on their locked panel.
+                Select <strong>4–5 performing couples</strong> for this slot, then start the <strong>1:30 timer</strong>. Once 1:30 finishes, the timer clears; after judges submit marks, scored couples are removed so remaining couples can be selected next.
               </p>
             </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-amber-300 mb-1">
-                Performing Finalist Couple
-              </label>
-              <select
-                value={danceCoupleNo}
-                onChange={(e) => {
-                  setDanceCoupleNo(Number(e.target.value));
-                  setDancePhase('idle');
-                  setDanceMs(DANCE_DURATION_MS);
-                }}
-                className="px-3.5 py-2 rounded-xl bg-[#030A26] border border-amber-400/50 text-sm font-bold text-white"
-              >
-                {top10Couples.map((c) => (
-                  <option key={c.srNo} value={c.srNo}>
-                    Couple #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
-                  </option>
-                ))}
-              </select>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="px-3 py-1.5 rounded-xl bg-[#030A26] border border-amber-400/40 text-xs font-extrabold text-amber-300">
+                Remaining: {remainingDanceCouples.length} / {top10Couples.length}
+              </span>
             </div>
           </div>
 
-          <div className="max-w-xl mx-auto rounded-3xl p-7 bg-[#051142] border-2 border-amber-400/60 space-y-5 shadow-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase">
-              <Timer className="w-4 h-4" />
-              1.5-Minute Countdown • #{danceCoupleNo} {getFinaleCoupleDisplayName(danceCoupleNo, state.couples.find((c) => c.srNo === danceCoupleNo)?.name)}
+          {remainingDanceCouples.length === 0 ? (
+            <div className="rounded-2xl p-8 bg-emerald-950/30 border-2 border-emerald-400/60 text-center space-y-3">
+              <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+              <h3 className="text-xl font-extrabold text-white">
+                All {top10Couples.length} Top 10 Finalists Have Completed Dance Pe Chance!
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300">
+                All 3 judges have submitted marks for every finalist couple in this round.
+              </p>
             </div>
+          ) : (
+            <>
+              {/* Multi-Select Couple Batch Grid */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <Users className="w-4 h-4" />
+                    Select Couples for This One-Shot Batch ({selectedDanceBatch.length} Selected)
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={dancePhase === 'running' || dancePhase === 'paused'}
+                      onClick={() =>
+                        setSelectedDanceBatch(remainingDanceCouples.slice(0, 4).map((c) => c.srNo))
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-[#040D32] border border-amber-400/45 text-[11px] font-bold text-amber-200 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-45 transition"
+                    >
+                      Pick 4
+                    </button>
+                    <button
+                      type="button"
+                      disabled={dancePhase === 'running' || dancePhase === 'paused'}
+                      onClick={() =>
+                        setSelectedDanceBatch(remainingDanceCouples.slice(0, 5).map((c) => c.srNo))
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-[#040D32] border border-amber-400/45 text-[11px] font-bold text-amber-200 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-45 transition"
+                    >
+                      Pick 5
+                    </button>
+                    <button
+                      type="button"
+                      disabled={dancePhase === 'running' || dancePhase === 'paused'}
+                      onClick={() => setSelectedDanceBatch([])}
+                      className="px-2.5 py-1 rounded-lg bg-[#040D32] border border-slate-600 text-[11px] font-bold text-slate-300 hover:text-white disabled:opacity-45 transition"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
 
-            <div
-              className={`font-mono text-6xl font-black tabular-nums ${
-                dancePhase === 'ended'
-                  ? 'text-red-400 animate-pulse'
-                  : danceMs <= 15000 && dancePhase === 'running'
-                  ? 'text-orange-400'
-                  : 'text-white'
-              }`}
-            >
-              {dancePhase === 'ended' ? "TIME'S UP!" : formatMMSS(danceMs / 1000)}
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {remainingDanceCouples.map((c) => {
+                    const isPicked = selectedDanceBatch.includes(c.srNo);
+                    const judgeIds = ['mansvi', 'kamlesh', 'manesh'] as const;
+                    const subCount = judgeIds.filter((j) =>
+                      Boolean(state.judgeRounds?.[j]?.danceChance?.[c.srNo]?.isSubmitted)
+                    ).length;
+                    return (
+                      <button
+                        key={c.srNo}
+                        type="button"
+                        disabled={dancePhase === 'running' || dancePhase === 'paused'}
+                        onClick={() => toggleDanceCouple(c.srNo)}
+                        className={`rounded-xl p-3 border-2 text-left transition flex items-center justify-between gap-2 disabled:opacity-75 ${
+                          isPicked
+                            ? 'bg-gradient-to-r from-amber-500/25 to-orange-500/15 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.2)]'
+                            : 'bg-[#030A26] border-slate-700/80 hover:border-amber-400/50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs font-extrabold border ${
+                                isPicked
+                                  ? 'bg-amber-400 text-slate-950 border-amber-200'
+                                  : 'bg-[#081A5C] text-amber-300 border-amber-400/40'
+                              }`}
+                            >
+                              #{c.srNo}
+                            </span>
+                            <span className="font-bold text-sm text-white truncate">
+                              {getFinaleCoupleDisplayName(c.srNo, c.name)}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-300 mt-1">
+                            Marks Entered: <strong className="text-amber-300">{subCount}/3 Judges</strong>
+                          </div>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-xs font-black ${
+                            isPicked
+                              ? 'bg-amber-400 border-amber-200 text-slate-950'
+                              : 'border-slate-500 text-transparent'
+                          }`}
+                        >
+                          ✓
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            <div className="h-3.5 rounded-full bg-[#02071A] border border-amber-400/40 p-0.5 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-100 ${
-                  dancePhase === 'ended' ? 'bg-red-500' : 'bg-gradient-to-r from-amber-400 to-orange-500'
-                }`}
-                style={{ width: `${Math.max(0, (danceMs / DANCE_DURATION_MS) * 100)}%` }}
-              />
-            </div>
+              {/* Timer Card: Disappears after 01:30 completes so judges enter marks & next batch can be chosen */}
+              {dancePhase !== 'ended' ? (
+                <div className="max-w-2xl mx-auto rounded-3xl p-6 sm:p-7 bg-[#051142] border-2 border-amber-400/60 space-y-5 shadow-2xl text-center">
+                  <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase">
+                    <Timer className="w-4 h-4 shrink-0" />
+                    <span>
+                      1.5-Minute Timer • Batch:{' '}
+                      {selectedDanceBatch.length > 0
+                        ? selectedDanceBatch.map((n) => `#${n}`).join(', ')
+                        : 'Select couples above'}
+                    </span>
+                  </div>
 
-            <div className="flex flex-wrap justify-center gap-3">
-              {dancePhase === 'idle' || dancePhase === 'ended' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDanceMs(DANCE_DURATION_MS);
-                    danceMsRef.current = DANCE_DURATION_MS;
-                    setDancePhase('running');
-                  }}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Start 1.5-Min Dance Timer
-                </button>
+                  <div
+                    className={`font-mono text-6xl font-black tabular-nums ${
+                      danceMs <= 15000 && dancePhase === 'running'
+                        ? 'text-orange-400'
+                        : 'text-white'
+                    }`}
+                  >
+                    {formatMMSS(danceMs / 1000)}
+                  </div>
+
+                  <div className="h-3.5 rounded-full bg-[#02071A] border border-amber-400/40 p-0.5 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-100 bg-gradient-to-r from-amber-400 to-orange-500"
+                      style={{ width: `${Math.max(0, (danceMs / DANCE_DURATION_MS) * 100)}%` }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {dancePhase === 'idle' ? (
+                      <button
+                        type="button"
+                        disabled={selectedDanceBatch.length === 0}
+                        onClick={() => {
+                          setDanceMs(DANCE_DURATION_MS);
+                          danceMsRef.current = DANCE_DURATION_MS;
+                          setDancePhase('running');
+                        }}
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg disabled:opacity-45"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        Start 1.5-Min Dance Timer ({selectedDanceBatch.length} Couples)
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDancePhase((p) => (p === 'running' ? 'paused' : 'running'))
+                        }
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm"
+                      >
+                        {dancePhase === 'running' ? (
+                          <>
+                            <Pause className="w-4 h-4" /> Pause Timer
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-4 h-4 fill-current" /> Resume
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDancePhase('idle');
+                        setDanceMs(DANCE_DURATION_MS);
+                        danceMsRef.current = DANCE_DURATION_MS;
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#040B27] border border-slate-600 text-slate-200 font-bold text-sm"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      Reset (01:30)
+                    </button>
+                  </div>
+                </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDancePhase((p) => (p === 'running' ? 'paused' : 'running'))
-                  }
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm"
-                >
-                  {dancePhase === 'running' ? (
-                    <>
-                      <Pause className="w-4 h-4" /> Pause Timer
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4 fill-current" /> Resume
-                    </>
-                  )}
-                </button>
+                <div className="max-w-2xl mx-auto rounded-2xl p-5 bg-[#041136] border-2 border-emerald-400/65 text-center space-y-3 shadow-xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold uppercase">
+                    <CheckCircle2 className="w-4 h-4" />
+                    1:30 Timer Completed — Timer Cleared
+                  </div>
+                  <h3 className="text-lg font-extrabold text-white">
+                    Judges: Enter &amp; Submit Marks for Batch ({selectedDanceBatch.map((n) => `#${n}`).join(', ') || 'All Scored!'})
+                  </h3>
+                  <p className="text-xs text-slate-300">
+                    Each couple disappears automatically from the selectable list as soon as all 3 judges submit their marks (0–200 each).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDancePhase('idle');
+                      setDanceMs(DANCE_DURATION_MS);
+                      danceMsRef.current = DANCE_DURATION_MS;
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm"
+                  >
+                    <Timer className="w-4 h-4" />
+                    Ready Next Batch Timer (01:30)
+                  </button>
+                </div>
               )}
+            </>
+          )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setDancePhase('idle');
-                  setDanceMs(DANCE_DURATION_MS);
-                  danceMsRef.current = DANCE_DURATION_MS;
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#040B27] border border-slate-600 text-slate-200 font-bold text-sm"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset (01:30)
-              </button>
+          {completedDanceCouples.length > 0 && (
+            <div className="rounded-xl p-3 bg-emerald-950/25 border border-emerald-400/35 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-emerald-300">
+                Completed &amp; Removed ({completedDanceCouples.length}):
+              </span>
+              {completedDanceCouples.map((c) => (
+                <span
+                  key={c.srNo}
+                  className="px-2 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-400/40 text-emerald-200 font-bold"
+                >
+                  #{c.srNo} {getFinaleCoupleDisplayName(c.srNo, c.name)}
+                </span>
+              ))}
             </div>
-          </div>
+          )}
         </section>
       )}
 
