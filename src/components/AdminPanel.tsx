@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { EventState, JudgeId, QuizTurnRecord, RoundId, ScoreField } from '../types/event';
 import { AGE_GROUPS, JUDGES, OFFICIAL_COUPLE_NAMES, ROUNDS, getActiveOrderedRounds } from '../data/eventConfig';
+import { getSavedAuthToken } from '../lib/syncClient';
 import {
   ALWAYS_OPEN_ROUNDS,
   checkRoundUnlockGate,
@@ -183,7 +184,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => (window.location.href = '/api/export.csv')}
+              onClick={() => {
+                const tok = getSavedAuthToken('admin') || '';
+                window.location.href = `/api/export.csv?token=${encodeURIComponent(tok)}`;
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs"
             >
               <Download className="w-4 h-4" />

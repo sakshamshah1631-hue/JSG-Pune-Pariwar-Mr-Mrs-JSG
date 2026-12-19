@@ -113,10 +113,16 @@ export const App: React.FC = () => {
 
     const refreshWithAuth = () => {
       const panel = activePanelRef.current;
+      if (panel === 'viewer') {
+        void apiFetchState(null).then((remote) => {
+          if (alive && remote) syncFromState(remote);
+        });
+        return;
+      }
       const tok = getPreferredAuthToken(panel);
       void apiFetchState(tok).then((remote) => {
         if (!alive || !remote) return;
-        if (panel === 'admin' && unlockedRolesRef.current.admin && !remote.judgeRounds) {
+        if (panel === 'admin' && unlockedRolesRef.current.admin && (!remote.judgeRounds || !remote.editHistory)) {
           clearAuthToken('admin');
           setUnlockedRoles((prev) => ({ ...prev, admin: false }));
           return;
@@ -141,10 +147,21 @@ export const App: React.FC = () => {
         try {
           const remote = JSON.parse(ev.data) as EventState;
           setSseConnected(true);
-          const tok = getPreferredAuthToken(activePanelRef.current);
+          const panel = activePanelRef.current;
+          if (panel === 'viewer') {
+            syncFromState(remote);
+            return;
+          }
+          const tok = getPreferredAuthToken(panel);
           if (tok) {
             void apiFetchState(tok).then((authedState) => {
-              if (alive && authedState) syncFromState(authedState);
+              if (!alive || !authedState) return;
+              if (panel === 'admin' && unlockedRolesRef.current.admin && (!authedState.judgeRounds || !authedState.editHistory)) {
+                clearAuthToken('admin');
+                setUnlockedRoles((prev) => ({ ...prev, admin: false }));
+                return;
+              }
+              syncFromState(authedState);
             });
           } else {
             syncFromState(remote);

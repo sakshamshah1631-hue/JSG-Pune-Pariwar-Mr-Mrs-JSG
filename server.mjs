@@ -19,7 +19,32 @@ const PASSCODES = {
   mansvi: 'Mishty123',
   kamlesh: 'Kamlesh123',
   manesh: 'Manesh123',
-  admin: 'Samiksha#$123',
+  admin: 'Saksham@123',
+};
+
+const OFFICIAL_COUPLE_NAMES = {
+  1: 'Rajat Kumat & Surekha Kumat',
+  2: 'Shreyas Shah & Monika Shah',
+  3: 'Ketan Jain & Mitisha Jain',
+  4: 'Pratik Dilip Shah & Kajal Pratik Shah',
+  5: 'Suraj Bharat Shah & Tejaswini Shah',
+  6: 'Pratik Devendra Mehta & Bhakti Pratik Mehta',
+  7: 'Amit Jain & Sapna Jain',
+  8: 'Sachin Khivansara & Shital Khivansara',
+  9: 'Sagar Dilip Mehta & Swati Sagar Mehta',
+  10: 'Tanmay Ajit Shah & Sushmita Shah',
+  11: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
+  12: 'Arun Rathod & Ashika Rathod',
+  13: 'Rahul Kataria & Alpana Kataria',
+  14: 'Sanjay Oswal & Amruta Oswal',
+  15: 'Bipin Bora & Smita Bora',
+  16: 'Abhay Gandhi & Poornima Gandhi',
+  17: 'Pradeep Mehta & Priti Mehta',
+  18: 'Sachin Shah & Reshma Sachin Shah',
+  19: 'Mahesh R. Shah & Kanchan M. Shah',
+  20: 'Shewantilal Oswal & Bharati Oswal',
+  21: 'Anup Shah & Swati Shah',
+  22: 'Suhas R. Shah & Sunila Suhas Shah',
 };
 
 const JUDGE_NAMES = {
@@ -276,7 +301,7 @@ let rapidFireLive = {
   finishReason: null,
   turnRemainingMs: 120_000,
   qRemainingMs: 30_000,
-  currentQuestionId: 1,
+  currentQuestionId: null,
   answeredCurrent: false,
   selectedOptionIdx: null,
   timedOutCurrent: false,
@@ -743,7 +768,9 @@ function streamRangeFile(req, res, filePath, contentType) {
 
 function generateCsvReport() {
   const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
-  const activeRounds = ROUNDS_ORDER.filter((r) => !r.optional || currentState.surpriseElementEnabled);
+  const activeRounds = ROUNDS_ORDER.filter(
+    (r) => (!r.optional || currentState.surpriseElementEnabled) && isRoundEnabledServer(currentState, r.id)
+  );
   const headers = ['Sr.No.', 'Couple Name', 'Age Group', 'Stage Qualifier'];
   for (const r of activeRounds) {
     for (const j of JUDGES) {
@@ -759,11 +786,14 @@ function generateCsvReport() {
   for (const couple of currentState.couples) {
     const grpLabel =
       couple.srNo <= 7 ? 'Below 45 (Fluorescent)' : couple.srNo <= 16 ? '46-54 (Red)' : '55+ (Blue)';
+    const isTop10 = top10Set.has(couple.srNo);
+    const displayName =
+      couple.name || (isTop10 ? OFFICIAL_COUPLE_NAMES[couple.srNo] : '') || `Couple #${couple.srNo}`;
     const row = [
       couple.srNo,
-      couple.name || `Couple #${couple.srNo}`,
+      displayName,
       grpLabel,
-      top10Set.has(couple.srNo) ? 'Top 10 Finalist' : 'Primary',
+      isTop10 ? 'Top 10 Finalist' : 'Primary',
     ];
     let pTotal = 0;
     let fTotal = 0;
@@ -913,6 +943,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && pathname === '/api/export.csv') {
+    const qTok = reqUrl.searchParams.get('token');
+    const exportRole = authRole === 'admin' ? 'admin' : verifyToken(qTok);
+    if (exportRole !== 'admin') {
+      return sendJson(res, 403, { error: 'Exclusive Admin authentication required for CSV export' });
+    }
     const csv = generateCsvReport();
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -1267,6 +1302,11 @@ const server = http.createServer(async (req, res) => {
         const { roundId } = body;
         const rMeta = ROUNDS_ORDER.find((r) => r.id === roundId);
         if (!rMeta) return sendJson(res, 400, { error: 'Invalid roundId' });
+        if (roundId === 'matchFollowing') {
+          return sendJson(res, 400, {
+            error: 'Match the Following cannot be bulk-submitted — all 3 judges must match scores individually.',
+          });
+        }
         const eligible = getEligibleCoupleNos(currentState, roundId);
         for (const j of JUDGES) {
           for (const sr of eligible) {

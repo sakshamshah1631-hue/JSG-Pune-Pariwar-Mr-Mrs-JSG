@@ -470,6 +470,37 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           answeredRef.current = true;
           setAnsweredCurrent(true);
           setTimedOutCurrent(true);
+          const curQ = currentQRef.current;
+          let updatedEntries = entriesRef.current;
+          if (curQ && !entriesRef.current.some((e) => e.questionId === curQ.id)) {
+            updatedEntries = [
+              ...entriesRef.current,
+              { questionId: curQ.id, selectedIdx: null, outcome: 'timeout', deltaPerJudge: 0 },
+            ];
+            entriesRef.current = updatedEntries;
+            setTurnEntries(updatedEntries);
+            void onConsumeQuestion(curQ.id);
+          }
+          void pushLiveMirror(
+            {
+              turnRemainingMs: 0,
+              roundPhase: 'finished',
+              finishReason: 'time2min',
+              answeredCurrent: true,
+              timedOutCurrent: true,
+              turnEntries: updatedEntries,
+            },
+            curQ ? `2-Min Timer Ended on Q${curQ.id}` : '2-Min Timer Ended'
+          );
+        } else {
+          void pushLiveMirror(
+            {
+              turnRemainingMs: 0,
+              roundPhase: 'finished',
+              finishReason: 'time2min',
+            },
+            '2-Min Timer Ended'
+          );
         }
         return;
       }
@@ -796,12 +827,24 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     if (nextIdx === -1) {
       setFinishReason('poolExhausted');
       setRoundPhase('finished');
+      phaseRef.current = 'finished';
+      setAnsweredCurrent(true);
+      answeredRef.current = true;
       safePauseVideo();
-      await pushLiveMirror({ roundPhase: 'finished', finishReason: 'poolExhausted' }, 'Pool Exhausted');
+      await pushLiveMirror(
+        {
+          roundPhase: 'finished',
+          finishReason: 'poolExhausted',
+          turnEntries: nextEntries,
+          answeredCurrent: true,
+        },
+        'Pool Exhausted'
+      );
       return;
     }
 
     const nextQ = QUIZ_QUESTIONS[nextIdx];
+    const shouldActivate = roundPhase !== 'active';
     setCurrentQuestionIdx(nextIdx);
     setAnsweredCurrent(false);
     answeredRef.current = false;
@@ -809,13 +852,17 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     setTimedOutCurrent(false);
     setQRemainingMs(PER_QUESTION_MS);
     qMsRef.current = PER_QUESTION_MS;
-
-    if (roundPhase === 'active') {
-      await onConsumeQuestion(nextQ.id);
+    if (shouldActivate) {
+      setRoundPhase('active');
+      phaseRef.current = 'active';
+      void safePlayVideo();
     }
+
+    await onConsumeQuestion(nextQ.id);
 
     await pushLiveMirror(
       {
+        roundPhase: 'active',
         currentQuestionId: nextQ.id,
         answeredCurrent: false,
         selectedOptionIdx: null,
