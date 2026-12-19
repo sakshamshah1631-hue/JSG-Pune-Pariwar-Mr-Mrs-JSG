@@ -76,40 +76,73 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
   const isExclusiveFinaleMode = state.audienceTableMode === 'finale';
 
   return (
-    <div className="w-full px-3 sm:px-5 py-4 space-y-4">
+    <div className="w-full px-4 sm:px-6 py-5 sm:py-6 space-y-5 sm:space-y-6">
       {/* Strictly View-Only Audience Header */}
-      <section className="gala-surface rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col md:flex-row items-center gap-4">
-          <div className="hidden sm:block w-20 h-20 rounded-xl overflow-hidden border border-amber-400/50 shadow-lg shadow-amber-500/20 shrink-0 bg-[#040B27]">
-            <img
-              src="/images/winner-trophy.png"
-              alt="Winner Trophy"
-              className="w-full h-full object-cover"
-            />
+      <section className="gala-surface rounded-2xl p-4 sm:p-5 space-y-4 md:space-y-0">
+        {/* Mobile Trophy Showcase (Visible on phones so both trophies appear clearly!) */}
+        <div className="flex sm:hidden items-center justify-center gap-4 pt-1">
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-amber-400/75 shadow-lg shadow-amber-500/25 bg-[#040B27] p-1">
+              <img
+                src="/images/winner-trophy.png"
+                alt="Winner Trophy"
+                className="w-full h-full object-contain rounded-xl"
+              />
+            </div>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              Winner Trophy
+            </span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-slate-300/60 shadow-lg shadow-slate-400/20 bg-[#040B27] p-1">
+              <img
+                src="/images/runner-trophy.png"
+                alt="Runner-Up Trophy"
+                className="w-full h-full object-contain rounded-xl"
+              />
+            </div>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-200">
+              Runner-Up Trophy
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row items-center gap-4 sm:gap-5">
+          <div className="hidden sm:flex flex-col items-center gap-1 shrink-0">
+            <div className="w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden border-2 border-amber-400/65 shadow-lg shadow-amber-500/20 bg-[#040B27] p-1">
+              <img
+                src="/images/winner-trophy.png"
+                alt="Winner Trophy"
+                className="w-full h-full object-contain rounded-lg"
+              />
+            </div>
+            <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">
+              Winner
+            </span>
           </div>
 
-          <div className="flex-1 text-center md:text-left space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold tracking-wider uppercase">
-              <Crown className="w-3.5 h-3.5" />
-              Official Audience Scoreboard • View Only • 10×8 LED Display
+          <div className="flex-1 text-center md:text-left space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
+              <Crown className="w-3.5 h-3.5 shrink-0" />
+              Official Audience Scoreboard • View Only
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide gold-shimmer-text">
+            <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-wide leading-tight gold-shimmer-text">
               {EVENT_LEADERSHIP.title}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
               Live progress across <strong className="text-white">22 Couples</strong> in 3 age categories.
               Each couple enters for <strong className="text-amber-300">R1 Ramp Walk → R2 Intro → R3 GK Quiz</strong>,
               followed by <strong className="text-white">R4 Hunar / Talent</strong>, age-group <strong className="text-white">R5 Couple Games</strong>,
               and the <strong className="text-emerald-300">Exclusive Top 10 Grand Finale (3 + 4 + 3 Toppers)</strong>.
             </p>
 
-            <div className="flex flex-wrap justify-center md:justify-start gap-1.5 pt-0.5">
+            <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
               {EVENT_LEADERSHIP.anchors.map((a) => (
                 <span
                   key={a.role}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gala-900/90 border border-amber-400/25 text-[11px] text-slate-200"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gala-900/90 border border-amber-400/30 text-[11px] text-slate-200"
                 >
-                  <Mic className="w-3 h-3 text-amber-400" />
+                  <Mic className="w-3 h-3 text-amber-400 shrink-0" />
                   <span className="text-slate-400">{a.role}:</span>
                   <span className="font-semibold text-amber-200">{a.name}</span>
                 </span>
@@ -117,7 +150,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               {EVENT_LEADERSHIP.committee.map((c) => (
                 <span
                   key={c.role}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gala-900/90 border border-slate-600/40 text-[11px] text-slate-300"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gala-900/90 border border-slate-600/45 text-[11px] text-slate-300"
                 >
                   <span className="text-slate-400">{c.role}:</span>
                   <span className="font-semibold text-white">{c.name}</span>
@@ -126,12 +159,17 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
             </div>
           </div>
 
-          <div className="hidden lg:block w-20 h-20 rounded-xl overflow-hidden border border-amber-400/40 shadow-lg shrink-0 bg-[#040B27]">
-            <img
-              src="/images/runner-trophy.png"
-              alt="Runner Trophy"
-              className="w-full h-full object-cover"
-            />
+          <div className="hidden sm:flex flex-col items-center gap-1 shrink-0">
+            <div className="w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden border-2 border-slate-300/50 shadow-lg bg-[#040B27] p-1">
+              <img
+                src="/images/runner-trophy.png"
+                alt="Runner Trophy"
+                className="w-full h-full object-contain rounded-lg"
+              />
+            </div>
+            <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-200">
+              Runner-Up
+            </span>
           </div>
         </div>
       </section>
@@ -148,49 +186,49 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Below 45: Fluorescent */}
-          <div className="rounded-xl p-3 bg-[#CCFF00]/10 border border-[#CCFF00]/70 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+          <div className="rounded-xl p-3.5 bg-[#CCFF00]/10 border border-[#CCFF00]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
               <span className="w-4 h-4 rounded-full bg-[#CCFF00] shadow-[0_0_10px_#CCFF00] shrink-0" />
               <div>
-                <div className="text-xs font-extrabold text-[#D9FF33]">Below 45 Years • Fluorescent</div>
-                <div className="text-[11px] text-slate-200">Contestant Serial Nos. #1 to #7</div>
+                <div className="text-xs sm:text-sm font-extrabold text-[#D9FF33]">Below 45 Years • Fluorescent</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #1 to #7</div>
               </div>
             </div>
-            <div className="text-right text-[11px]">
-              <div className="font-extrabold text-[#D9FF33]">3 Toppers</div>
-              <div className="text-slate-300">1 Winner + 1 Runner</div>
+            <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-[#CCFF00]/15 border border-[#CCFF00]/40 text-[11px] whitespace-nowrap">
+              <strong className="text-[#D9FF33]">3 Toppers</strong>
+              <span className="text-slate-200"> • 1W + 1R</span>
             </div>
           </div>
 
           {/* 46 to 54: Red */}
-          <div className="rounded-xl p-3 bg-red-600/15 border border-red-500/75 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+          <div className="rounded-xl p-3.5 bg-red-600/15 border border-red-500/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
               <span className="w-4 h-4 rounded-full bg-red-500 shadow-[0_0_10px_#EF4444] shrink-0" />
               <div>
-                <div className="text-xs font-extrabold text-red-300">46 to 54 Years • Red</div>
-                <div className="text-[11px] text-slate-200">Contestant Serial Nos. #8 to #16</div>
+                <div className="text-xs sm:text-sm font-extrabold text-red-300">46 to 54 Years • Red</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #8 to #16</div>
               </div>
             </div>
-            <div className="text-right text-[11px]">
-              <div className="font-extrabold text-red-300">4 Toppers</div>
-              <div className="text-slate-300">1 Winner + 1 Runner</div>
+            <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-[11px] whitespace-nowrap">
+              <strong className="text-red-200">4 Toppers</strong>
+              <span className="text-slate-200"> • 1W + 1R</span>
             </div>
           </div>
 
           {/* 55 & Above: Blue */}
-          <div className="rounded-xl p-3 bg-blue-600/15 border border-blue-400/75 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+          <div className="rounded-xl p-3.5 bg-blue-600/15 border border-blue-400/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
               <span className="w-4 h-4 rounded-full bg-blue-500 shadow-[0_0_10px_#3B82F6] shrink-0" />
               <div>
-                <div className="text-xs font-extrabold text-blue-300">55 Years &amp; Above • Blue</div>
-                <div className="text-[11px] text-slate-200">Contestant Serial Nos. #17 to #22</div>
+                <div className="text-xs sm:text-sm font-extrabold text-blue-300">55 Years &amp; Above • Blue</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #17 to #22</div>
               </div>
             </div>
-            <div className="text-right text-[11px]">
-              <div className="font-extrabold text-blue-300">3 Toppers</div>
-              <div className="text-slate-300">1 Winner + 1 Runner</div>
+            <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/40 text-[11px] whitespace-nowrap">
+              <strong className="text-blue-200">3 Toppers</strong>
+              <span className="text-slate-200"> • 1W + 1R</span>
             </div>
           </div>
         </div>
@@ -486,38 +524,74 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
           </div>
 
           {/* Mobile Primary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:hidden">
             {filteredPrimaryRows.map((row) => {
               const batch = getCoupleBatchStyle(row.srNo);
               return (
                 <div
                   key={row.srNo}
-                  className={`rounded-xl p-3.5 bg-[#05103B] border ${batch.cardBorderClass} ${batch.rowAccentClass} space-y-2`}
+                  className={`rounded-2xl p-4 bg-[#05103B] border ${batch.cardBorderClass} ${batch.rowAccentClass} space-y-3 shadow-md`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${batch.pillClass}`}
+                        className={`inline-flex items-center justify-center gap-0.5 min-w-[3rem] px-2.5 py-1.5 rounded-xl text-sm font-extrabold border shrink-0 ${batch.pillClass}`}
                       >
-                        <Hash className="w-3 h-3" />
+                        <Hash className="w-3.5 h-3.5" />
                         {row.srNo}
                       </span>
-                      <div>
-                        <div className="font-bold text-white text-sm">
+                      <div className="min-w-0">
+                        <div className="font-bold text-white text-sm leading-snug truncate">
                           {row.name || `Couple Serial #${row.srNo}`}
                         </div>
-                        <div className="text-[11px] text-slate-400">{batch.batchLabel}</div>
+                        <div className="text-[11px] text-slate-300">{batch.batchLabel}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          {!state.hideRanksOnViewer && row.primaryRank > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-300">
+                              <Award className="w-3 h-3" /> Rank #{row.primaryRank}
+                            </span>
+                          )}
+                          {hasAnyPrimaryScores &&
+                            (state.top10Locked || row.primaryTotal > 0) &&
+                            row.isTop10Finalist && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-extrabold">
+                                TOP 10
+                              </span>
+                            )}
+                        </div>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0 bg-black/40 px-2.5 py-1.5 rounded-xl border border-amber-400/20">
+                      <div className="text-[9px] uppercase font-bold text-slate-400">Primary</div>
                       {row.hasAnyPrimarySubmitted ? (
-                        <div className="text-xl font-extrabold text-amber-300 tabular-nums">
+                        <div className="text-lg font-extrabold text-amber-300 tabular-nums leading-tight">
                           {row.primaryTotal}
                         </div>
                       ) : (
-                        <div className="text-sm font-bold text-slate-400">—</div>
+                        <div className="text-sm font-bold text-slate-400 leading-tight">—</div>
                       )}
                     </div>
+                  </div>
+
+                  {/* Round-by-round mini chips for clear recognition on mobile */}
+                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/10">
+                    {primaryRounds.map((r) => {
+                      const val =
+                        row.primaryRoundTotals[r.id as keyof typeof row.primaryRoundTotals] ?? null;
+                      return (
+                        <div
+                          key={r.id}
+                          className="rounded-lg bg-[#030A26] border border-white/10 px-2 py-1.5 text-center"
+                        >
+                          <div className="text-[9px] font-bold text-slate-400 truncate">
+                            {r.shortName}
+                          </div>
+                          <div className="text-xs font-extrabold text-slate-100 tabular-nums">
+                            {val === null ? '—' : val}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -563,8 +637,11 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                     </span>
                   </div>
 
+                  <div className="md:hidden text-[10px] text-amber-300/80 font-semibold text-center py-1 bg-[#030A26] border-b border-white/10">
+                    ← Swipe left/right to see all finale rounds →
+                  </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full min-w-[460px] text-left border-collapse">
                       <thead>
                         <tr className="bg-[#051142] text-[11px] uppercase tracking-wider text-amber-300 border-b border-white/10">
                           <th className="py-2.5 px-3">Sr.No.</th>

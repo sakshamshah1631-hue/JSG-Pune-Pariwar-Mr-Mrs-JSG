@@ -98,22 +98,22 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-amber-400/25 bg-[#040B27]/95 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-5 py-2.5 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center justify-between gap-2.5 shrink-0 min-w-0">
           <button
             type="button"
             onClick={() => onSelectPanel('viewer')}
-            className="flex items-center gap-2 text-left group min-w-0"
+            className="flex items-center gap-2.5 text-left group min-w-0"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 border-2 border-amber-400 shadow-md shadow-amber-500/20 shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-white p-1 border-2 border-amber-400 shadow-md shadow-amber-500/20 shrink-0 group-hover:scale-105 transition-transform">
               <img src="/images/jsg-logo.png" alt="JSGIF Logo" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold tracking-[0.14em] text-amber-400 uppercase truncate">
+              <div className="flex items-center gap-1 text-[10px] font-bold tracking-[0.12em] text-amber-400 uppercase truncate">
                 <Crown className="w-3 h-3 text-amber-400 shrink-0" />
                 <span className="truncate">{EVENT_LEADERSHIP.presenter}</span>
               </div>
-              <div className="font-display text-[11px] sm:text-sm font-bold tracking-wide text-white leading-tight truncate max-w-[165px] sm:max-w-none">
+              <div className="font-display text-xs sm:text-sm font-bold tracking-wide text-white leading-snug">
                 {EVENT_LEADERSHIP.title}
               </div>
             </div>
@@ -150,19 +150,33 @@ export const TopNav: React.FC<TopNavProps> = ({
           </div>
         </div>
 
-        <nav className="flex flex-wrap items-center gap-1.5">
-          {visibleItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectPanel(item.id)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap transition-all ${item.accentClass}`}
-            >
-              {item.icon}
-              <span className="hidden 2xl:inline">{item.label}</span>
-              <span className="2xl:hidden">{item.shortLabel}</span>
-            </button>
-          ))}
+        <nav
+          className={
+            lockedJudgeFocus && isJudgePanel
+              ? 'flex items-center gap-2'
+              : 'grid grid-cols-3 gap-2 md:flex md:flex-wrap md:items-center md:gap-1.5'
+          }
+        >
+          {visibleItems.map((item) => {
+            const spanClass =
+              lockedJudgeFocus && isJudgePanel
+                ? 'flex-1 justify-center'
+                : item.id === 'viewer'
+                ? 'col-span-2 md:col-span-1 justify-center'
+                : 'col-span-1 justify-center';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectPanel(item.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 md:px-2.5 md:py-1.5 rounded-xl md:rounded-lg text-xs font-bold border whitespace-nowrap transition-all ${spanClass} ${item.accentClass}`}
+              >
+                {item.icon}
+                <span className="hidden 2xl:inline">{item.label}</span>
+                <span className="2xl:hidden">{item.shortLabel}</span>
+              </button>
+            );
+          })}
 
           {isJudgePanel && (
             <button

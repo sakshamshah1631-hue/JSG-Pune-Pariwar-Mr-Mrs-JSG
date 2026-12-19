@@ -1345,9 +1345,26 @@ const server = http.createServer(async (req, res) => {
   }
 
   const ext = path.extname(candidate).toLowerCase();
+  if (ext === '.html') {
+    const rawProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
+    const proto = rawProto === 'https' || rawHost.includes('onrender.com') ? 'https' : 'http';
+    const origin = `${proto}://${rawHost}`;
+    const ogImgUrl = `${origin}/images/og-preview.jpg`;
+    let html = fs.readFileSync(candidate, 'utf-8');
+    html = html
+      .replaceAll('content="/images/og-preview.jpg"', `content="${ogImgUrl}"`)
+      .replace('content="/"', `content="${origin}/"`);
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(html);
+    return;
+  }
   res.writeHead(200, {
     'Content-Type': MIME_MAP[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+    'Cache-Control': 'public, max-age=3600',
   });
   fs.createReadStream(candidate).pipe(res);
 });

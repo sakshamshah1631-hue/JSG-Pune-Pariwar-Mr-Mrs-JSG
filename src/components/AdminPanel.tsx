@@ -155,7 +155,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   return (
-    <div className="w-full px-3 sm:px-5 py-4 space-y-5">
+    <div className="w-full px-4 sm:px-5 py-5 sm:py-4 space-y-5">
       {/* Exclusive Admin Hero & Sub-Tabs (Ordered Sequentially) */}
       <section className="gala-surface rounded-2xl p-4 sm:p-5 border-2 border-amber-400/60 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
