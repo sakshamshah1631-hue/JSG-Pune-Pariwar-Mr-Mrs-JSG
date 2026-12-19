@@ -686,11 +686,19 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     await onConsumeQuestion(currentQuestion.id);
 
     const hit10 = nextEntries.length >= MAX_QUESTIONS_PER_TURN;
+    let nextPhase: 'idle' | 'active' | 'paused' | 'finished' = roundPhase;
     if (hit10) {
+      nextPhase = 'finished';
       setRoundPhase('finished');
       phaseRef.current = 'finished';
       setFinishReason('max10');
       safePauseVideo();
+    } else if (roundPhase !== 'active') {
+      nextPhase = 'active';
+      setRoundPhase('active');
+      phaseRef.current = 'active';
+      const expectedSec = (TOTAL_TURN_MS - turnMsRef.current) / 1000;
+      await safePlayVideo(expectedSec);
     }
 
     await pushLiveMirror(
@@ -699,7 +707,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         answeredCurrent: true,
         timedOutCurrent: false,
         turnEntries: nextEntries,
-        roundPhase: hit10 ? 'finished' : roundPhase,
+        turnRemainingMs: turnMsRef.current,
+        qRemainingMs: qMsRef.current,
+        roundPhase: nextPhase,
         finishReason: hit10 ? 'max10' : finishReason,
       },
       `Couple #${selectedCoupleNo} clicked Option ${letter} on Q${currentQuestion.id} (${
