@@ -281,6 +281,7 @@ let rapidFireLive = {
   selectedOptionIdx: null,
   timedOutCurrent: false,
   turnEntries: [],
+  turnSubmitted: false,
   videoCorner: 'right',
   shuffleDraw: true,
   scrollPercent: 0,

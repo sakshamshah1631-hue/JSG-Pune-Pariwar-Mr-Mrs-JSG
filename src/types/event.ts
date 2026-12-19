@@ -84,6 +84,7 @@ export interface RapidFireLiveState {
   selectedOptionIdx: number | null;
   timedOutCurrent: boolean;
   turnEntries: RapidFireTurnEntry[];
+  turnSubmitted?: boolean;
   videoCorner: 'right' | 'left';
   shuffleDraw: boolean;
   scrollPercent: number;

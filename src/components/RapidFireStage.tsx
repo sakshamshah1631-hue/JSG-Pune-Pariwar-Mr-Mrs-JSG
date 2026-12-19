@@ -111,6 +111,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   const [selectedOptionIdx, setSelectedOptionIdx] = useState<number | null>(null);
   const [timedOutCurrent, setTimedOutCurrent] = useState<boolean>(false);
   const [turnEntries, setTurnEntries] = useState<RapidFireTurnEntry[]>([]);
+  const [turnSubmitted, setTurnSubmitted] = useState<boolean>(false);
   const [savedNotification, setSavedNotification] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [showBankModal, setShowBankModal] = useState<boolean>(false);
@@ -193,6 +194,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         selectedOptionIdx,
         timedOutCurrent,
         turnEntries,
+        turnSubmitted,
         videoCorner,
         shuffleDraw: true,
         lastActionLabel: actionLabel,
@@ -210,6 +212,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       selectedOptionIdx,
       timedOutCurrent,
       turnEntries,
+      turnSubmitted,
       videoCorner,
     ]
   );
@@ -247,6 +250,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       setTimedOutCurrent(incoming.timedOutCurrent);
       setTurnEntries(Array.isArray(incoming.turnEntries) ? incoming.turnEntries : []);
       entriesRef.current = Array.isArray(incoming.turnEntries) ? incoming.turnEntries : [];
+      setTurnSubmitted(Boolean(incoming.turnSubmitted));
       setVideoCorner(incoming.videoCorner);
 
       if (incoming.currentQuestionId) {
@@ -396,6 +400,23 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   const timeoutCount = turnEntries.filter((e) => e.outcome === 'timeout').length;
   const skipsRemaining = Math.max(0, MAX_SKIPS_PER_TURN - skippedCount);
 
+  const nextEligibleCouple = useMemo(() => {
+    if (eligibleCouples.length === 0) return null;
+    const curIdx = eligibleCouples.findIndex((c) => c.srNo === selectedCoupleNo);
+    for (let offset = 1; offset <= eligibleCouples.length; offset++) {
+      const cand = eligibleCouples[(Math.max(0, curIdx) + offset) % eligibleCouples.length];
+      if (cand.srNo !== selectedCoupleNo && !state.quizRecords?.[`rapidFire_${cand.srNo}`]) {
+        return cand;
+      }
+    }
+    const nextIdx = curIdx >= 0 ? (curIdx + 1) % eligibleCouples.length : 0;
+    return eligibleCouples[nextIdx];
+  }, [eligibleCouples, selectedCoupleNo, state.quizRecords]);
+
+  const turnNeedsSubmit = roundPhase === 'finished' && !turnSubmitted;
+  const switchOrStartLocked =
+    turnNeedsSubmit || roundPhase === 'active' || roundPhase === 'paused';
+
   const pickNextUnusedIdx = useCallback(
     (extraExcludeIds: number[] = []): number => {
       const skip = new Set<number>([
@@ -444,6 +465,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         phaseRef.current = 'finished';
         setRoundPhase('finished');
         setFinishReason('time2min');
+        safePauseVideo();
         if (!answeredRef.current) {
           answeredRef.current = true;
           setAnsweredCurrent(true);
@@ -488,6 +510,12 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   useEffect(() => () => safePauseVideo(), [safePauseVideo]);
 
   const handleStartTurn = async () => {
+    if (turnNeedsSubmit) {
+      setSyncError(
+        `Please submit points for Couple #${selectedCoupleNo} before starting another question or switching contestants!`
+      );
+      return;
+    }
     setSavedNotification(null);
     setSyncError(null);
 
@@ -524,6 +552,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     qMsRef.current = PER_QUESTION_MS;
     setTurnEntries([]);
     entriesRef.current = [];
+    setTurnSubmitted(false);
     setAnsweredCurrent(false);
     answeredRef.current = false;
     setSelectedOptionIdx(null);
@@ -543,6 +572,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         selectedOptionIdx: null,
         timedOutCurrent: false,
         turnEntries: [],
+        turnSubmitted: false,
       },
       `Couple #${selectedCoupleNo} Started 2-Min Rapid Fire Turn (Q${qToConsume.id})`
     );
@@ -562,7 +592,13 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     }
   };
 
-  const handleResetTurn = async (nextCouple?: number) => {
+  const handleResetTurn = async (nextCouple?: number, bypassSubmitLock = false) => {
+    if (!bypassSubmitLock && turnNeedsSubmit) {
+      setSyncError(
+        `Submit points for Couple #${selectedCoupleNo} first before switching contestant or generating another question!`
+      );
+      return;
+    }
     safePauseVideo();
     if (videoRef.current) {
       try {
@@ -582,6 +618,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     qMsRef.current = PER_QUESTION_MS;
     setTurnEntries([]);
     entriesRef.current = [];
+    setTurnSubmitted(false);
     setAnsweredCurrent(false);
     answeredRef.current = false;
     setSelectedOptionIdx(null);
@@ -603,11 +640,23 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         selectedOptionIdx: null,
         timedOutCurrent: false,
         turnEntries: [],
+        turnSubmitted: false,
       },
       typeof nextCouple === 'number'
         ? `Switched Active Rapid Fire Couple to #${nextCouple}`
         : `Reset Rapid Fire Turn (#${targetCouple})`
     );
+  };
+
+  const handleNextCouple = async () => {
+    if (!turnSubmitted) {
+      setSyncError(
+        `Please submit points for Couple #${selectedCoupleNo} first before advancing to Next Couple!`
+      );
+      return;
+    }
+    if (!nextEligibleCouple) return;
+    await handleResetTurn(nextEligibleCouple.srNo, true);
   };
 
   const handleSelectOption = async (optIdx: number) => {
@@ -793,8 +842,13 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       setSyncError(res.error || 'Could not submit Rapid Fire score');
       return;
     }
+    setTurnSubmitted(true);
     setSavedNotification(
-      `Submitted ${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta} per judge (${combinedTurnDelta >= 0 ? `+${combinedTurnDelta}` : combinedTurnDelta} combined) for Couple #${selectedCoupleNo}!`
+      `Submitted ${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta} per judge (${combinedTurnDelta >= 0 ? `+${combinedTurnDelta}` : combinedTurnDelta} combined) for Couple #${selectedCoupleNo}! Click "Next Couple" to proceed.`
+    );
+    await pushLiveMirror(
+      { turnSubmitted: true },
+      `Submitted Rapid Fire Points for Couple #${selectedCoupleNo}`
     );
   };
 
@@ -832,8 +886,14 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </label>
             <select
               value={selectedCoupleNo}
+              disabled={switchOrStartLocked}
               onChange={(e) => void handleResetTurn(Number(e.target.value))}
-              className="px-3 py-1.5 rounded-lg bg-[#030A26] border border-amber-400/45 text-sm font-bold text-white"
+              title={
+                switchOrStartLocked
+                  ? 'Finish or submit the current couple points before switching'
+                  : 'Select Top 10 Finalist'
+              }
+              className="px-3 py-1.5 rounded-lg bg-[#030A26] border border-amber-400/45 text-sm font-bold text-white disabled:opacity-55 disabled:cursor-not-allowed"
             >
               {eligibleCouples.map((c) => (
                 <option key={c.srNo} value={c.srNo}>
@@ -953,23 +1013,30 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {turnEntries.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void handlePostRapidScoreToJudges()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg"
-              >
-                <Save className="w-4 h-4" />
-                Submit &amp; Sync All 3 Judges
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => void handleResetTurn()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs"
+              disabled={turnSubmitted}
+              onClick={() => void handlePostRapidScoreToJudges()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg disabled:opacity-60"
             >
-              <RotateCcw className="w-4 h-4" />
-              Next Turn
+              <Save className="w-4 h-4" />
+              {turnSubmitted
+                ? `Submitted ✓ (#${selectedCoupleNo})`
+                : `Submit & Sync All 3 Judges (#${selectedCoupleNo})`}
+            </button>
+            <button
+              type="button"
+              disabled={!turnSubmitted || !nextEligibleCouple}
+              onClick={() => void handleNextCouple()}
+              title={
+                !turnSubmitted
+                  ? 'Submit points first to unlock Next Couple'
+                  : `Advance to #${nextEligibleCouple?.srNo}`
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-extrabold text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next Couple{nextEligibleCouple ? ` (#${nextEligibleCouple.srNo})` : ''}
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -1104,7 +1171,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
 
           <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              {roundPhase === 'idle' || roundPhase === 'finished' ? (
+              {roundPhase === 'idle' ? (
                 <button
                   type="button"
                   onClick={() => void handleStartTurn()}
@@ -1112,6 +1179,16 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 >
                   <Play className="w-4 h-4 fill-current" />
                   Start 2-Min Timer
+                </button>
+              ) : roundPhase === 'finished' ? (
+                <button
+                  type="button"
+                  disabled={!turnSubmitted || !nextEligibleCouple}
+                  onClick={() => void handleNextCouple()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Next Couple{nextEligibleCouple ? ` (#${nextEligibleCouple.srNo})` : ''}
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <button
@@ -1137,8 +1214,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
 
               <button
                 type="button"
+                disabled={turnNeedsSubmit}
                 onClick={() => void handleResetTurn()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#081A5C] border border-amber-400/35 text-xs font-bold text-white"
+                title={turnNeedsSubmit ? 'Submit current turn points first' : 'Reset Turn'}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#081A5C] border border-amber-400/35 text-xs font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset Turn
@@ -1189,11 +1268,14 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               {turnEntries.length > 0 && (
                 <button
                   type="button"
+                  disabled={turnSubmitted}
                   onClick={() => void handlePostRapidScoreToJudges()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-60"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  Submit ({perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)
+                  {turnSubmitted
+                    ? `Submitted ✓ (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`
+                    : `Submit (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`}
                 </button>
               )}
             </div>
