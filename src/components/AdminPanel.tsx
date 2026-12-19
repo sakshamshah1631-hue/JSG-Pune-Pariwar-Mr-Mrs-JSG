@@ -84,6 +84,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   } | null>(null);
   const [confirmResetPool, setConfirmResetPool] = useState(false);
   const [confirmResetGkPool, setConfirmResetGkPool] = useState(false);
+  const [showFullResetGkBox, setShowFullResetGkBox] = useState(false);
+  const [fullResetGkPass, setFullResetGkPass] = useState('');
+  const [fullResetGkErr, setFullResetGkErr] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const roundMeta = activeRounds.find((r) => r.id === inspectRoundId) ?? activeRounds[0];
@@ -241,6 +244,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           onResetGkPool={async () => {
             await onAdminAction('reset-gk-pool', {});
             notify('GK + Logic Question Pool cleared (0 / 26 Asked).');
+          }}
+          onFullResetGk={async (passcode: string) => {
+            const res = await onAdminAction('reset-gk-full', { passcode });
+            if (res.ok) {
+              notify('GK Quiz Full Reset complete: Pool + All GK Couple Scores cleared (other rounds untouched).');
+            }
+            return res;
           }}
           onPostStageScore={onPostStageScore}
         />
@@ -566,38 +576,92 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-300">
-                Sets #1–#22 draw randomly first, then #23–#26 follow serially • zero-repeat until you click <strong>Reset the Pool</strong>.
+                Sets #1–#22 draw randomly first, then #23–#26 follow serially • zero-repeat until reset. Use Full Reset (password required) to clear GK member scores cleanly.
               </p>
-              {!confirmResetGkPool ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {!confirmResetGkPool ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetGkPool(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Pool Only ({(state.usedGkPairNos || []).length})
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await onAdminAction('reset-gk-pool', {});
+                        setConfirmResetGkPool(false);
+                        notify('GK + Logic Question Pool cleared (0 / 26 Asked).');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs"
+                    >
+                      Confirm Pool Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetGkPool(false)}
+                      className="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setConfirmResetGkPool(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
+                  onClick={() => {
+                    setShowFullResetGkBox((v) => !v);
+                    setFullResetGkErr(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-950/90 border border-red-400/65 text-red-200 font-extrabold text-xs hover:bg-red-600 hover:text-white"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset GK Pool ({(state.usedGkPairNos || []).length} Asked)
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Full Reset (Pool + GK Scores)
                 </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await onAdminAction('reset-gk-pool', {});
-                      setConfirmResetGkPool(false);
-                      notify('GK + Logic Question Pool cleared (0 / 26 Asked).');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs"
-                  >
-                    Confirm Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmResetGkPool(false)}
-                    className="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
-                  >
-                    Cancel
-                  </button>
-                </div>
+              </div>
+
+              {showFullResetGkBox && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setFullResetGkErr(null);
+                    const res = await onAdminAction('reset-gk-full', { passcode: fullResetGkPass });
+                    if (!res.ok) {
+                      setFullResetGkErr(res.error || 'Incorrect password.');
+                      return;
+                    }
+                    setShowFullResetGkBox(false);
+                    setFullResetGkPass('');
+                    notify('GK Quiz Full Reset complete: Pool + All GK Couple Scores cleared.');
+                  }}
+                  className="p-3 rounded-xl bg-[#030A26] border border-red-400/55 space-y-2"
+                >
+                  <div className="text-[11px] font-bold text-red-300">
+                    Enter Admin Password to reset GK Pool + all GK Couple Scores (other rounds stay intact):
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="password"
+                      value={fullResetGkPass}
+                      onChange={(e) => setFullResetGkPass(e.target.value)}
+                      placeholder="Admin password..."
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#02071A] border border-amber-400/45 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold"
+                    >
+                      Verify &amp; Reset
+                    </button>
+                  </div>
+                  {fullResetGkErr && (
+                    <div className="text-[11px] font-bold text-red-300">{fullResetGkErr}</div>
+                  )}
+                </form>
               )}
             </div>
 

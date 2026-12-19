@@ -267,7 +267,13 @@ export async function apiPostJudgeSubmit(
   roundId: RoundId,
   coupleNo: number,
   values: Partial<Record<ScoreField, number>>
-): Promise<{ ok: boolean; error?: string; state?: EventState }> {
+): Promise<{
+  ok: boolean;
+  error?: string;
+  consensusPending?: boolean;
+  consensusSynced?: boolean;
+  state?: EventState;
+}> {
   const token = getSavedAuthToken(judgeId) || getSavedAuthToken('admin');
   try {
     const res = await fetch('/api/judge/submit', {
@@ -276,7 +282,14 @@ export async function apiPostJudgeSubmit(
       body: JSON.stringify({ judgeId, roundId, coupleNo, values }),
     });
     const data = await res.json();
-    return res.ok ? { ok: true, state: data.state } : { ok: false, error: data.error };
+    return res.ok
+      ? {
+          ok: true,
+          consensusPending: Boolean(data.consensusPending),
+          consensusSynced: Boolean(data.consensusSynced),
+          state: data.state,
+        }
+      : { ok: false, error: data.error };
   } catch {
     return { ok: false, error: 'Network error' };
   }

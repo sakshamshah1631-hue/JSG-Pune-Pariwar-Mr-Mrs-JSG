@@ -35,6 +35,8 @@ export interface RoundSubmissionEntry {
   isSubmitted: boolean;
   isEditing: boolean;
   submittedAt: string | null;
+  pendingMatchScore?: number | null;
+  hasPendingMatch?: boolean;
 }
 
 export interface CoupleInfo {

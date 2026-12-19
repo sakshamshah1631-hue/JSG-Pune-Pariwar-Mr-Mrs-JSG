@@ -234,7 +234,12 @@ export const App: React.FC = () => {
                 onSubmitCouple={async (judgeId, roundId, coupleNo, values) => {
                   const res = await apiPostJudgeSubmit(judgeId, roundId, coupleNo, values);
                   if (res.state) syncFromState(res.state);
-                  return { ok: res.ok, error: res.error };
+                  return {
+                    ok: res.ok,
+                    error: res.error,
+                    consensusPending: res.consensusPending,
+                    consensusSynced: res.consensusSynced,
+                  };
                 }}
                 onToggleEditMode={async (judgeId, roundId, coupleNo, isEditing) => {
                   const res = await apiPostJudgeEditMode(judgeId, roundId, coupleNo, isEditing);

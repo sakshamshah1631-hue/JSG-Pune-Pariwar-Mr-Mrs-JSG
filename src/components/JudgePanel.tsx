@@ -44,7 +44,12 @@ interface JudgePanelProps {
     roundId: RoundId,
     coupleNo: number,
     values: Partial<Record<ScoreField, number>>
-  ) => Promise<{ ok: boolean; error?: string }>;
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    consensusPending?: boolean;
+    consensusSynced?: boolean;
+  }>;
   onToggleEditMode: (
     judgeId: JudgeId,
     roundId: RoundId,
@@ -197,6 +202,13 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
     if (!res.ok) {
       setActionError(res.error || 'Could not submit score');
       return;
+    }
+    if (res.consensusPending) {
+      setActionError(
+        `Couple #${srNo}: Held for 3-Judge Consensus (your mark differs from Stage Panel — it will NOT score until all 3 judges submit the exact same value, or you match the Stage mark).`
+      );
+    } else if (res.consensusSynced) {
+      setActionError(null);
     }
     setLocalDraftOverrides((prev) => {
       const next = { ...prev };
@@ -495,11 +507,21 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
               const inputsDisabled =
                 (entry.isSubmitted && !entry.isEditing) || (!entry.isSubmitted && !access.allowed);
 
+              const hasPendingConsensus =
+                roundMeta.id === 'matchFollowing' &&
+                entry.pendingMatchScore !== null &&
+                entry.pendingMatchScore !== undefined;
+              const matchRefReady =
+                roundMeta.id !== 'matchFollowing' ||
+                Boolean(state.quizRecords?.[`matchFollowing_${couple.srNo}`]);
+
               return (
                 <div
                   key={couple.srNo}
                   className={`gala-surface rounded-2xl p-4 space-y-3 border-2 ${batch.rowAccentClass} transition-colors ${
-                    entry.isEditing
+                    hasPendingConsensus
+                      ? 'border-amber-400'
+                      : entry.isEditing
                       ? 'border-sky-400'
                       : entry.isSubmitted
                       ? 'border-emerald-500/60'
@@ -524,7 +546,11 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                             : couple.name || `Couple Serial #${couple.srNo}`}
                         </div>
                         <div className="text-[11px] flex items-center gap-1.5">
-                          {entry.isEditing ? (
+                          {hasPendingConsensus ? (
+                            <span className="text-amber-300 font-bold">
+                              Held ({entry.pendingMatchScore}) — Pending 3/3 Consensus (Not Scored Yet)
+                            </span>
+                          ) : entry.isEditing ? (
                             <span className="text-sky-300 font-bold">Editing Submitted Score...</span>
                           ) : entry.isSubmitted ? (
                             <span className="text-emerald-300 font-bold inline-flex items-center gap-1">
@@ -535,6 +561,10 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                             <span className="text-amber-300 font-semibold inline-flex items-center gap-1">
                               <Lock className="w-3 h-3" />
                               {access.message}
+                            </span>
+                          ) : !matchRefReady ? (
+                            <span className="text-amber-300 font-semibold">
+                              Waiting for Exclusive Stage Panel mark first...
                             </span>
                           ) : (
                             <span className="text-emerald-300 font-semibold">

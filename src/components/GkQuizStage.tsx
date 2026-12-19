@@ -27,6 +27,7 @@ interface GkQuizStageProps {
   state: EventState;
   onConsumeGkPair: (pairNo: number) => Promise<void>;
   onResetGkPool: () => Promise<void>;
+  onFullResetGk: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
   onPostStageScore: (payload: {
     roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
     coupleNo: number;
@@ -63,9 +64,39 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   state,
   onConsumeGkPair,
   onResetGkPool,
+  onFullResetGk,
   onPostStageScore,
 }) => {
-  const [selectedCoupleNo, setSelectedCoupleNo] = useState<number>(state.couples[0]?.srNo ?? 1);
+  const submittedGkCoupleSet = useMemo(() => {
+    const s = new Set<number>();
+    for (const row of state.audienceBoard || []) {
+      if (row.primaryRoundTotals?.gkQuiz !== null && row.primaryRoundTotals?.gkQuiz !== undefined) {
+        s.add(row.srNo);
+      }
+    }
+    for (const c of state.couples) {
+      if (state.quizRecords?.[`gkQuiz_${c.srNo}`]) {
+        s.add(c.srNo);
+      }
+    }
+    return s;
+  }, [state.audienceBoard, state.couples, state.quizRecords]);
+
+  const availableGkCouples = useMemo(
+    () => state.couples.filter((c) => !submittedGkCoupleSet.has(c.srNo)),
+    [state.couples, submittedGkCoupleSet]
+  );
+
+  const [selectedCoupleNo, setSelectedCoupleNo] = useState<number>(
+    () => availableGkCouples[0]?.srNo ?? state.couples[0]?.srNo ?? 1
+  );
+
+  useEffect(() => {
+    if (availableGkCouples.length === 0) return;
+    if (!availableGkCouples.some((c) => c.srNo === selectedCoupleNo)) {
+      setSelectedCoupleNo(availableGkCouples[0].srNo);
+    }
+  }, [availableGkCouples, selectedCoupleNo]);
 
   const usedSet = useMemo(
     () => new Set<number>(state.usedGkPairNos || []),
@@ -91,6 +122,10 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   const [showPptsModal, setShowPptsModal] = useState(false);
   const [pptFilter, setPptFilter] = useState('');
   const [confirmResetInModal, setConfirmResetInModal] = useState(false);
+  const [showFullResetPrompt, setShowFullResetPrompt] = useState(false);
+  const [fullResetPasscode, setFullResetPasscode] = useState('');
+  const [fullResetErr, setFullResetErr] = useState<string | null>(null);
+  const [isFullResetting, setIsFullResetting] = useState(false);
 
   const [submitMsg, setSubmitMsg] = useState<string | null>(null);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
@@ -253,6 +288,38 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     }
   };
 
+  const handleConfirmFullResetNow = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setFullResetErr(null);
+    if (!fullResetPasscode.trim()) {
+      setFullResetErr('Please enter the Admin password to reset GK scores & pool.');
+      return;
+    }
+    setIsFullResetting(true);
+    const res = await onFullResetGk(fullResetPasscode);
+    setIsFullResetting(false);
+    if (!res.ok) {
+      setFullResetErr(res.error || 'Incorrect password.');
+      return;
+    }
+    setShowFullResetPrompt(false);
+    setConfirmResetInModal(false);
+    setFullResetPasscode('');
+    setFullResetErr(null);
+    lastConsumedRef.current = null;
+    resetRoundUiState();
+    setSelectedCoupleNo(state.couples[0]?.srNo ?? 1);
+    const fresh = pickNextGkPair(new Set<number>());
+    if (fresh) {
+      setActivePairNo(fresh.no);
+      lastConsumedRef.current = fresh.no;
+      void onConsumeGkPair(fresh.no);
+    } else {
+      setActivePairNo(null);
+    }
+    setSubmitMsg('GK Quiz Pool + All GK Couple Scores reset cleanly (all other rounds untouched).');
+  };
+
   const gkDeltaPerJudge = gkVerdict === 'correct' ? 100 : 0;
   const lgDeltaPerJudge = lgVerdict === 'correct' ? 100 : 0;
   const perJudgeScore = gkDeltaPerJudge + lgDeltaPerJudge;
@@ -268,6 +335,12 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   const handleSubmitScore = async () => {
     setSubmitMsg(null);
     setSubmitErr(null);
+    if (submittedGkCoupleSet.has(selectedCoupleNo)) {
+      setSubmitErr(
+        `Couple #${selectedCoupleNo} GK Quiz is already submitted and hidden. Use Full Reset (Pool + GK Scores) with password to make GK brand new.`
+      );
+      return;
+    }
     if (gkVerdict === null && lgVerdict === null) {
       setSubmitErr(
         'Please select Correct (+100 × 3 = +300) or Incorrect (0) for GK or Logic before submitting.'
@@ -276,13 +349,14 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     }
     const questionsAttempted = (gkVerdict !== null ? 1 : 0) + (lgVerdict !== null ? 1 : 0);
     setIsSubmitting(true);
+    const savedCouple = selectedCoupleNo;
     const res = await onPostStageScore({
       roundId: 'gkQuiz',
-      coupleNo: selectedCoupleNo,
+      coupleNo: savedCouple,
       perJudgeScore,
       addUsedGkPairNos: activePairNo !== null ? [activePairNo] : [],
       turnRecord: {
-        coupleNo: selectedCoupleNo,
+        coupleNo: savedCouple,
         roundId: 'gkQuiz',
         questionsAttempted,
         correctCount,
@@ -300,13 +374,19 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
       setSubmitErr(res.error || 'Could not submit GK + Logic score.');
       return;
     }
+    drawNextRandomUnused();
     setSubmitMsg(
-      `Saved for Couple #${selectedCoupleNo}: +${perJudgeScore} each judge (Mansvi +${perJudgeScore}, Kamlesh +${perJudgeScore}, Manesh +${perJudgeScore}) = +${totalCombinedScore} Total!`
+      `Saved & Locked Couple #${savedCouple}: +${perJudgeScore} each judge (+${totalCombinedScore} Total). Couple #${savedCouple} is now removed from GK list.`
     );
   };
 
   const handleNextCouple = () => {
-    const nextSr = selectedCoupleNo < state.couples.length ? selectedCoupleNo + 1 : 1;
+    if (availableGkCouples.length === 0) return;
+    const idx = availableGkCouples.findIndex((c) => c.srNo === selectedCoupleNo);
+    const nextSr =
+      idx >= 0 && idx + 1 < availableGkCouples.length
+        ? availableGkCouples[idx + 1].srNo
+        : availableGkCouples[0].srNo;
     setSelectedCoupleNo(nextSr);
     drawNextRandomUnused();
   };
@@ -482,7 +562,28 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
         videoCorner === 'left' ? 'lg:order-2' : 'lg:order-1'
       }`}
     >
-      {!currentPair ? (
+      {availableGkCouples.length === 0 ? (
+        <div className="rounded-2xl p-8 bg-[#0B0A12] border-2 border-emerald-400/65 text-center space-y-4">
+          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+          <h3 className="text-xl font-extrabold text-[#FFE882]">
+            All {state.couples.length} Couples Have Completed GK + Logic Quiz!
+          </h3>
+          <p className="text-sm text-slate-300 max-w-md mx-auto">
+            Every couple&apos;s GK answer is submitted and locked so nobody can appear twice. To make GK brand new (keeping all other rounds intact), click <strong>Full Reset (Pool + GK Scores)</strong> and enter the Admin password.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setShowFullResetPrompt(true);
+              setFullResetErr(null);
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 text-white font-extrabold text-sm shadow"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Full Reset (Pool + GK Scores)
+          </button>
+        </div>
+      ) : !currentPair ? (
         <div className="rounded-2xl p-8 bg-[#0B0A12] border-2 border-amber-400/70 text-center space-y-4">
           <Sparkles className="w-10 h-10 text-amber-400 mx-auto" />
           <h3 className="text-xl font-extrabold text-[#FFE882]">
@@ -773,22 +874,38 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
             </span>
           </div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#FFE882] mt-1">
-            Combined GK &amp; Logic Quiz — Couple #{selectedCoupleNo}
+            {availableGkCouples.length === 0
+              ? 'Combined GK & Logic Quiz — All 22 Couples Submitted'
+              : `Combined GK & Logic Quiz — Couple #${selectedCoupleNo} (${availableGkCouples.length} Remaining)`}
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedCoupleNo}
-            onChange={(e) => handleSelectCouple(Number(e.target.value))}
-            className={`px-3 py-2 rounded-xl bg-[#0D0C14] border-2 text-xs sm:text-sm font-extrabold text-white ${coupleBatch.cardBorderClass}`}
+          {availableGkCouples.length > 0 && (
+            <select
+              value={selectedCoupleNo}
+              onChange={(e) => handleSelectCouple(Number(e.target.value))}
+              className={`px-3 py-2 rounded-xl bg-[#0D0C14] border-2 text-xs sm:text-sm font-extrabold text-white ${coupleBatch.cardBorderClass}`}
+            >
+              {availableGkCouples.map((c) => (
+                <option key={c.srNo} value={c.srNo}>
+                  Couple #{c.srNo} {c.name ? `— ${c.name}` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowFullResetPrompt(true);
+              setFullResetErr(null);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-950/80 border border-red-400/60 text-xs font-extrabold text-red-200 hover:bg-red-600 hover:text-white transition"
           >
-            {state.couples.map((c) => (
-              <option key={c.srNo} value={c.srNo}>
-                Couple #{c.srNo} {c.name ? `— ${c.name}` : ''}
-              </option>
-            ))}
-          </select>
+            <RotateCcw className="w-3.5 h-3.5" />
+            Full Reset (Pool + GK Scores)
+          </button>
 
           <button
             type="button"
@@ -836,7 +953,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                   Sets #1–#22 draw randomly first; once all 22 are asked, Sets #23–#26 appear strictly in serial order until Reset the Pool.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {!confirmResetInModal ? (
                   <button
                     type="button"
@@ -844,7 +961,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Reset the Pool
+                    Reset Pool Only
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5">
@@ -853,7 +970,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                       onClick={() => void handleResetPoolNow()}
                       className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold"
                     >
-                      Confirm Reset
+                      Confirm Pool Reset
                     </button>
                     <button
                       type="button"
@@ -864,6 +981,17 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                     </button>
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFullResetPrompt(true);
+                    setFullResetErr(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-950 border border-red-400/60 text-red-200 text-xs font-extrabold hover:bg-red-600 hover:text-white"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Full Reset (+ Scores)
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -933,6 +1061,63 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
               })}
             </div>
           </div>
+        </div>
+      )}
+      {/* Password-Protected Full GK Reset Modal (Clears GK Pool + All GK Scores ONLY) */}
+      {showFullResetPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => void handleConfirmFullResetNow(e)}
+            className="rounded-2xl bg-[#07060C] w-full max-w-md p-5 border-2 border-red-400/75 shadow-2xl space-y-4"
+          >
+            <div>
+              <h3 className="font-bold text-red-300 text-base flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                Full Reset GK Quiz (Pool + GK Scores)
+              </h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Clears the GK + Logic asked question pool AND resets all members&apos; GK Quiz scores to make GK brand new. All other rounds (Ramp Walk, Intro, Talent, Couple Games, Grand Finale) stay untouched.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase text-amber-300">
+                Enter Admin Password to Confirm
+              </label>
+              <input
+                type="password"
+                autoFocus
+                value={fullResetPasscode}
+                onChange={(e) => setFullResetPasscode(e.target.value)}
+                placeholder="Admin password..."
+                className="w-full px-3 py-2 rounded-lg bg-[#0D0C16] border border-amber-400/50 text-sm text-white"
+              />
+              {fullResetErr && (
+                <div className="text-xs font-bold text-red-300">{fullResetErr}</div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullResetPrompt(false);
+                  setFullResetPasscode('');
+                  setFullResetErr(null);
+                }}
+                className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isFullResetting}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-extrabold disabled:opacity-60"
+              >
+                {isFullResetting ? 'Resetting...' : 'Verify & Full Reset GK'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>

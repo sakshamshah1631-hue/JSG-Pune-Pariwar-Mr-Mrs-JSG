@@ -28,6 +28,7 @@ interface StageHubProps {
   onConsumeQuestion: (questionId: number) => Promise<void>;
   onConsumeGkPair: (pairNo: number) => Promise<void>;
   onResetGkPool: () => Promise<void>;
+  onFullResetGk: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
   onPostStageScore: (payload: {
     roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
     coupleNo: number;
@@ -47,6 +48,7 @@ export const StageHub: React.FC<StageHubProps> = ({
   onConsumeQuestion,
   onConsumeGkPair,
   onResetGkPool,
+  onFullResetGk,
   onPostStageScore,
 }) => {
   const defaultTab: StageTab = (() => {
@@ -146,9 +148,7 @@ export const StageHub: React.FC<StageHubProps> = ({
       return;
     }
     setMatchMsg(
-      `Posted ${matchPerJudge >= 0 ? `+${matchPerJudge}` : matchPerJudge} per judge (${
-        matchPerJudge * 3 >= 0 ? `+${matchPerJudge * 3}` : matchPerJudge * 3
-      } combined) for Couple #${matchCoupleNo}!`
+      `Saved Admin Reference Score ${matchPerJudge >= 0 ? `+${matchPerJudge}` : matchPerJudge} per judge for Couple #${matchCoupleNo}. Waiting for all 3 judges to mark and match on their panels!`
     );
   };
 
@@ -205,6 +205,7 @@ export const StageHub: React.FC<StageHubProps> = ({
           state={state}
           onConsumeGkPair={onConsumeGkPair}
           onResetGkPool={onResetGkPool}
+          onFullResetGk={onFullResetGk}
           onPostStageScore={onPostStageScore}
         />
       )}
@@ -221,8 +222,7 @@ export const StageHub: React.FC<StageHubProps> = ({
                 GF1: Match the Following (+100 / -50)
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Correct = <strong>+100 each judge (+300 total)</strong> • Incorrect ={' '}
-                <strong>-50 each judge (-150 total)</strong>.
+                Correct = <strong>+100 each judge</strong> • Incorrect = <strong>-50 each judge</strong>. Admin sets reference only — all 3 judges mark independently on their panels (must match Admin, or 3/3 unanimous consensus updates Admin).
               </p>
             </div>
             <div>
@@ -313,9 +313,49 @@ export const StageHub: React.FC<StageHubProps> = ({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950 font-extrabold text-sm shadow-lg"
             >
               <Save className="w-4 h-4" />
-              Submit &amp; Sync All 3 Judges (#{matchCoupleNo})
+              Save Admin Reference Score (#{matchCoupleNo})
             </button>
           </div>
+
+          {(() => {
+            const refRec = state.quizRecords?.[`matchFollowing_${matchCoupleNo}`];
+            const judgeIds: Array<{ id: 'mansvi' | 'kamlesh' | 'manesh'; label: string }> = [
+              { id: 'mansvi', label: 'Mansvi' },
+              { id: 'kamlesh', label: 'Kamlesh' },
+              { id: 'manesh', label: 'Manesh' },
+            ];
+            return (
+              <div className="rounded-xl p-3 bg-[#030A26] border border-amber-400/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-200">
+                  Admin Reference Score:{' '}
+                  <strong className="text-amber-300">
+                    {refRec ? `${refRec.perJudgeDelta >= 0 ? `+${refRec.perJudgeDelta}` : refRec.perJudgeDelta}/j` : 'Not saved yet'}
+                  </strong>
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {judgeIds.map((j) => {
+                    const je = state.judgeRounds?.[j.id]?.matchFollowing?.[matchCoupleNo];
+                    const isSub = Boolean(je?.isSubmitted);
+                    const hasPending = je?.pendingMatchScore !== null && je?.pendingMatchScore !== undefined;
+                    return (
+                      <span
+                        key={j.id}
+                        className={`px-2 py-0.5 rounded-full font-bold border ${
+                          isSub
+                            ? 'bg-emerald-950 border-emerald-400/60 text-emerald-300'
+                            : hasPending
+                            ? 'bg-amber-950 border-amber-400/60 text-amber-300'
+                            : 'bg-slate-900 border-slate-600 text-slate-300'
+                        }`}
+                      >
+                        {j.label}: {isSub ? `Submitted (${je?.submitted?.matchScore ?? 0})` : hasPending ? `Pending Consensus (${je?.pendingMatchScore})` : 'Pending'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {matchErr && (
             <div className="rounded-xl p-3 bg-red-950/85 border border-red-400 text-xs text-red-100 flex items-center gap-2">
