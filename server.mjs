@@ -1359,13 +1359,23 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-cache',
     });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     res.end(html);
     return;
   }
+  const stat = fs.statSync(candidate);
   res.writeHead(200, {
     'Content-Type': MIME_MAP[ext] || 'application/octet-stream',
+    'Content-Length': stat.size,
     'Cache-Control': 'public, max-age=3600',
   });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
   fs.createReadStream(candidate).pipe(res);
 });
 
