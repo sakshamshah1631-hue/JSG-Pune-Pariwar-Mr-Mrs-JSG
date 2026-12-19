@@ -234,12 +234,13 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   const handleSubmitScore = async () => {
     setSubmitMsg(null);
     setSubmitErr(null);
-    if (gkVerdict === null || lgVerdict === null) {
+    if (gkVerdict === null && lgVerdict === null) {
       setSubmitErr(
-        'Please select Correct (+100 × 3 = +300) or Incorrect (0) for BOTH GK and Logic before submitting.'
+        'Please select Correct (+100 × 3 = +300) or Incorrect (0) for GK or Logic before submitting.'
       );
       return;
     }
+    const questionsAttempted = (gkVerdict !== null ? 1 : 0) + (lgVerdict !== null ? 1 : 0);
     setIsSubmitting(true);
     const res = await onPostStageScore({
       roundId: 'gkQuiz',
@@ -249,7 +250,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
       turnRecord: {
         coupleNo: selectedCoupleNo,
         roundId: 'gkQuiz',
-        questionsAttempted: 2,
+        questionsAttempted,
         correctCount,
         wrongCount,
         skippedCount: 0,
@@ -638,6 +639,19 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
             </div>
           </div>
 
+          {submitErr && (
+            <div className="rounded-xl p-3 bg-red-950/90 border border-red-400 text-xs text-red-100 font-bold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-300 shrink-0" />
+              {submitErr}
+            </div>
+          )}
+          {submitMsg && (
+            <div className="rounded-xl p-3 bg-emerald-950/90 border border-emerald-400 text-xs text-emerald-200 font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              {submitMsg}
+            </div>
+          )}
+
           {/* Submit Score Bar */}
           <div className="rounded-2xl p-3.5 bg-[#09080E] border border-amber-400/50 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-slate-200">
@@ -690,19 +704,6 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
               </button>
             </div>
           </div>
-
-          {submitErr && (
-            <div className="rounded-xl p-3 bg-red-950/90 border border-red-400 text-xs text-red-100 font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-300 shrink-0" />
-              {submitErr}
-            </div>
-          )}
-          {submitMsg && (
-            <div className="rounded-xl p-3 bg-emerald-950/90 border border-emerald-400 text-xs text-emerald-200 font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
-              {submitMsg}
-            </div>
-          )}
         </>
       )}
     </div>

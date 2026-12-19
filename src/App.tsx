@@ -71,7 +71,6 @@ export const App: React.FC = () => {
     admin: false,
   });
 
-  const latestVersionRef = useRef<number>(state.version || 0);
   const activePanelRef = useRef(activePanel);
   activePanelRef.current = activePanel;
 
@@ -84,7 +83,6 @@ export const App: React.FC = () => {
   }, []);
 
   const syncFromState = useCallback((next: EventState) => {
-    latestVersionRef.current = next.version || latestVersionRef.current;
     saveLocalCache(next);
     setState(next);
   }, []);
@@ -118,22 +116,23 @@ export const App: React.FC = () => {
     try {
       es = new EventSource('/api/events');
       es.onopen = () => {
-        if (alive) setSseConnected(true);
+        if (alive) {
+          setSseConnected(true);
+          refreshWithAuth();
+        }
       };
       es.addEventListener('state', (ev: MessageEvent) => {
         if (!alive) return;
         try {
           const remote = JSON.parse(ev.data) as EventState;
           setSseConnected(true);
-          if ((remote.version || 0) >= latestVersionRef.current) {
-            const tok = getPreferredAuthToken(activePanelRef.current);
-            if (tok) {
-              void apiFetchState(tok).then((authedState) => {
-                if (alive && authedState) syncFromState(authedState);
-              });
-            } else {
-              syncFromState(remote);
-            }
+          const tok = getPreferredAuthToken(activePanelRef.current);
+          if (tok) {
+            void apiFetchState(tok).then((authedState) => {
+              if (alive && authedState) syncFromState(authedState);
+            });
+          } else {
+            syncFromState(remote);
           }
         } catch {
           // ignore
@@ -146,6 +145,10 @@ export const App: React.FC = () => {
       setSseConnected(false);
     }
 
+    const fallbackPollId = window.setInterval(() => {
+      if (alive) refreshWithAuth();
+    }, 10000);
+
     const onHashChange = () => {
       const next = parseInitialRoute();
       setActivePanel(next.panel);
@@ -155,6 +158,7 @@ export const App: React.FC = () => {
 
     return () => {
       alive = false;
+      window.clearInterval(fallbackPollId);
       window.removeEventListener('hashchange', onHashChange);
       if (es) es.close();
     };
@@ -162,11 +166,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const tok = getPreferredAuthToken(activePanel);
-    if (tok) {
-      void apiFetchState(tok).then((remote) => {
-        if (remote) syncFromState(remote);
-      });
-    }
+    void apiFetchState(tok).then((remote) => {
+      if (remote) syncFromState(remote);
+    });
   }, [activePanel, unlockedRoles, getPreferredAuthToken, syncFromState]);
 
   const handleSelectPanel = (panel: ActivePanel) => {

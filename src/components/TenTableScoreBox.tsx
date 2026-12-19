@@ -38,6 +38,7 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
     }
     if (meta.max === 50) return [0, 10, 20, 30, 40, 50];
     if (meta.max === 100) return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    if (meta.max === 150) return [0, 30, 60, 90, 120, 150];
     if (meta.max === 200) return [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
     return [0, 50, 100, 150, 200];
   })();
