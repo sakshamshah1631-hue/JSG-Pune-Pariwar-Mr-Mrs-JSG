@@ -565,7 +565,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-300">
-                Purely random &amp; zero-repeat across tabs/reloads until you click <strong>Reset the Pool</strong>.
+                Sets #1–#22 draw randomly first, then #23–#26 follow serially • zero-repeat until you click <strong>Reset the Pool</strong>.
               </p>
               {!confirmResetGkPool ? (
                 <button

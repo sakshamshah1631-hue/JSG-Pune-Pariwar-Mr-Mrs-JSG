@@ -42,10 +42,21 @@ const VIDEO_START_OFFSET_SEC = 60; // Seek 2:00 heart video to 01:00 mark so vis
 
 type Verdict = 'correct' | 'incorrect' | null;
 
-function pickRandomUnusedPair(excludeNos: Set<number>): GkLogicPair | null {
-  const candidates = GK_LOGIC_PAIRS.filter((p) => !excludeNos.has(p.no));
-  if (candidates.length === 0) return null;
-  return candidates[Math.floor(Math.random() * candidates.length)];
+const RANDOM_POOL_MAX_NO = 22;
+
+function pickNextGkPair(excludeNos: Set<number>): GkLogicPair | null {
+  // Phase 1: Random ONLY among Sets #1-#22 (Orig Q2-Q23); never include #23+ while #1-#22 remain
+  const randomCandidates = GK_LOGIC_PAIRS.filter(
+    (p) => p.no <= RANDOM_POOL_MAX_NO && !excludeNos.has(p.no)
+  );
+  if (randomCandidates.length > 0) {
+    return randomCandidates[Math.floor(Math.random() * randomCandidates.length)];
+  }
+  // Phase 2: Once ALL 22 random sets (#1-#22) are finished, Sets #23+ appear strictly in serial order
+  const serialCandidates = GK_LOGIC_PAIRS
+    .filter((p) => p.no > RANDOM_POOL_MAX_NO && !excludeNos.has(p.no))
+    .sort((a, b) => a.no - b.no);
+  return serialCandidates.length > 0 ? serialCandidates[0] : null;
 }
 
 export const GkQuizStage: React.FC<GkQuizStageProps> = ({
@@ -61,9 +72,9 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     [state.usedGkPairNos]
   );
 
-  // Pick a brand-new random unused pair ONCE on mount; never repeat previously consumed pairs!
+  // Pick random from #1-#22 first; once all 22 are used, draw #23+ serially
   const [activePairNo, setActivePairNo] = useState<number | null>(() => {
-    const initial = pickRandomUnusedPair(new Set<number>(state.usedGkPairNos || []));
+    const initial = pickNextGkPair(new Set<number>(state.usedGkPairNos || []));
     return initial ? initial.no : null;
   });
 
@@ -98,6 +109,29 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     () => GK_LOGIC_PAIRS.filter((p) => !usedSet.has(p.no)).length,
     [usedSet]
   );
+  const randomUsedCount = useMemo(
+    () => GK_LOGIC_PAIRS.filter((p) => p.no <= RANDOM_POOL_MAX_NO && usedSet.has(p.no)).length,
+    [usedSet]
+  );
+  const randomTotalCount = useMemo(
+    () => GK_LOGIC_PAIRS.filter((p) => p.no <= RANDOM_POOL_MAX_NO).length,
+    []
+  );
+  const serialUsedCount = useMemo(
+    () => GK_LOGIC_PAIRS.filter((p) => p.no > RANDOM_POOL_MAX_NO && usedSet.has(p.no)).length,
+    [usedSet]
+  );
+  const serialTotalCount = useMemo(
+    () => GK_LOGIC_PAIRS.filter((p) => p.no > RANDOM_POOL_MAX_NO).length,
+    []
+  );
+  const hasMoreRandomAfterCurrent = useMemo(
+    () =>
+      GK_LOGIC_PAIRS.some(
+        (p) => p.no <= RANDOM_POOL_MAX_NO && p.no !== activePairNo && !usedSet.has(p.no)
+      ),
+    [activePairNo, usedSet]
+  );
 
   // Persist the drawn pair immediately on the server so leaving this panel & returning NEVER repeats it!
   useEffect(() => {
@@ -131,7 +165,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   const drawNextRandomUnused = useCallback(() => {
     const exclude = new Set<number>(state.usedGkPairNos || []);
     if (activePairNo !== null) exclude.add(activePairNo);
-    const next = pickRandomUnusedPair(exclude);
+    const next = pickNextGkPair(exclude);
     resetRoundUiState();
     setActivePairNo(next ? next.no : null);
     if (next) {
@@ -209,7 +243,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     setConfirmResetInModal(false);
     lastConsumedRef.current = null;
     resetRoundUiState();
-    const fresh = pickRandomUnusedPair(new Set<number>());
+    const fresh = pickNextGkPair(new Set<number>());
     if (fresh) {
       setActivePairNo(fresh.no);
       lastConsumedRef.current = fresh.no;
@@ -431,8 +465,12 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
           <span>Pool: {usedSet.size} / {GK_LOGIC_PAIRS.length} Asked</span>
           <span className="text-emerald-300">{remainingCount} Left</span>
         </div>
+        <div className="flex items-center justify-between text-[10px] text-amber-100/85 font-semibold">
+          <span>Random (#1–22): {randomUsedCount}/{randomTotalCount}</span>
+          <span>Serial (#23+): {serialUsedCount}/{serialTotalCount}</span>
+        </div>
         <div className="text-[10px] text-slate-400">
-          Purely random • Asked questions never repeat until pool reset.
+          #1–#22 draw randomly first; after all 22 finish, #23 onwards run in serial order.
         </div>
       </div>
     </div>
@@ -473,7 +511,9 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
               </span>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded bg-[#181625] border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  Random Set #{currentPair.no} (Orig Q{currentPair.origQNo} • 1-to-1)
+                  {currentPair.no <= RANDOM_POOL_MAX_NO
+                    ? `Random Set #${currentPair.no} (Orig Q${currentPair.origQNo} • 1-to-1)`
+                    : `Serial Set #${currentPair.no} (Orig Q${currentPair.origQNo} • Serial #23+)`}
                 </span>
                 <button
                   type="button"
@@ -691,7 +731,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                 className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl bg-[#161422] border border-sky-400/50 text-sky-200 font-bold text-xs hover:bg-sky-400 hover:text-slate-950 transition"
               >
                 <Shuffle className="w-3.5 h-3.5" />
-                Next Random Q
+                {hasMoreRandomAfterCurrent ? 'Next Random Q' : 'Next Serial Q (#23+)'}
               </button>
 
               <button
@@ -729,7 +769,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
               Always Open
             </span>
             <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-200 text-[10px] inline-flex items-center gap-1">
-              <Shuffle className="w-3 h-3" /> Random Only • Zero-Repeat
+              <Shuffle className="w-3 h-3" /> Random #1–22 → Serial #23+ • Zero-Repeat
             </span>
           </div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#FFE882] mt-1">
@@ -793,7 +833,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                   GK + Logic PPTs Pool ({remainingCount} Available • {usedSet.size} Asked)
                 </h3>
                 <p className="text-xs text-slate-300">
-                  Purely random selection only — view which sets are asked or remaining. Asked sets never repeat until Reset the Pool.
+                  Sets #1–#22 draw randomly first; once all 22 are asked, Sets #23–#26 appear strictly in serial order until Reset the Pool.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -863,6 +903,11 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                     <div className="flex items-center justify-between text-[11px] mb-1">
                       <span className="font-extrabold text-amber-300">
                         Set #{p.no} (Orig Q{p.origQNo} GK + Q{p.origQNo} Logic)
+                        {p.no > RANDOM_POOL_MAX_NO && (
+                          <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px]">
+                            SERIAL #23+
+                          </span>
+                        )}
                         {isCurrent && (
                           <span className="ml-2 px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/50 text-sky-200 text-[10px]">
                             ON SCREEN
