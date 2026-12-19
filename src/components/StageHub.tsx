@@ -119,7 +119,7 @@ export const StageHub: React.FC<StageHubProps> = ({
     return () => window.clearInterval(id);
   }, [dancePhase]);
 
-  const matchPerJudge = matchCorrect * 100 - matchWrong * 50;
+  const matchPerJudge = Math.max(-500, Math.min(200, matchCorrect * 100 - matchWrong * 50));
   const matchGate = checkRoundUnlockGate(state, 'matchFollowing');
 
   const handleSubmitMatch = async () => {
@@ -222,7 +222,7 @@ export const StageHub: React.FC<StageHubProps> = ({
                 GF1: Match the Following (+100 / -50)
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Correct = <strong>+100 each judge</strong> • Incorrect = <strong>-50 each judge</strong>. Admin sets reference only — all 3 judges mark independently on their panels (must match Admin, or 3/3 unanimous consensus updates Admin).
+                Max <strong>200 per judge (600 combined)</strong> • Correct = <strong>+100 each judge</strong> • Incorrect = <strong>-50 each judge</strong>. Admin sets reference only — all 3 judges mark independently on their panels (must match Admin, or 3/3 unanimous consensus updates Admin).
               </p>
             </div>
             <div>
@@ -288,7 +288,7 @@ export const StageHub: React.FC<StageHubProps> = ({
                 </span>
               </div>
               <div className="text-xs text-slate-300">
-                {matchCorrect} Correct • {matchWrong} Wrong
+                {matchCorrect} Correct • {matchWrong} Wrong • Max 200/j
               </div>
             </div>
           </div>

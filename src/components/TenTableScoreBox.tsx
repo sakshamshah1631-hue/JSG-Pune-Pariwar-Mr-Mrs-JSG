@@ -34,7 +34,9 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
 
   const quickPresets = (() => {
     if (meta.allowNegative) {
-      return [-100, -50, 0, 100, 200, 300, 400, 500];
+      return meta.max <= 200
+        ? [-100, -50, 0, 50, 100, 150, 200]
+        : [-100, -50, 0, 100, 200, 300, 400, 500];
     }
     if (meta.max === 50) return [0, 10, 20, 30, 40, 50];
     if (meta.max === 100) return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];

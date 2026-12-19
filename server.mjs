@@ -47,7 +47,7 @@ const CRITERIA = {
   gkQuiz: { label: 'GK + Logic Quiz', min: 0, max: 200, roundId: 'gkQuiz' },
   talent: { label: 'Hunar / Talent', min: 0, max: 200, roundId: 'hunarTalent' },
   games: { label: 'Couple Games', min: 0, max: 100, roundId: 'coupleGames' },
-  matchScore: { label: 'Match the Following', min: -500, max: 1000, roundId: 'matchFollowing' },
+  matchScore: { label: 'Match the Following', min: -500, max: 200, roundId: 'matchFollowing' },
   danceScore: { label: 'Dance Pe Chance Maar Le', min: 0, max: 200, roundId: 'danceChance' },
   rapidScore: { label: 'Rapid Fire', min: -500, max: 1000, roundId: 'rapidFire' },
   surpriseScore: { label: 'Surprise Element (Real Se Real Talk)', min: 0, max: 200, roundId: 'surpriseElement' },
