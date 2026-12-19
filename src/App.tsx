@@ -23,6 +23,7 @@ import { ViewersPanel } from './components/ViewersPanel';
 import { JudgePanel } from './components/JudgePanel';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthLockGate } from './components/AuthLockGate';
+import { DeveloperCreditModal } from './components/DeveloperCreditModal';
 
 function parseInitialRoute(): { panel: ActivePanel; judgeLocked: boolean } {
   try {
@@ -59,6 +60,7 @@ export const App: React.FC = () => {
   const initialRoute = parseInitialRoute();
   const [activePanel, setActivePanel] = useState<ActivePanel>(initialRoute.panel);
   const [lockedJudgeFocus, setLockedJudgeFocus] = useState<boolean>(initialRoute.judgeLocked);
+  const [showCreditPopup, setShowCreditPopup] = useState<boolean>(true);
   const [state, setState] = useState<EventState>(() => loadLocalCache());
   const [sseConnected, setSseConnected] = useState<boolean>(false);
 
@@ -291,10 +293,31 @@ export const App: React.FC = () => {
             ))}
         </main>
 
-        <footer className="relative z-10 border-t border-amber-400/20 bg-[#030920]/90 py-3 px-4 text-center text-[11px] text-amber-300/90 font-semibold tracking-wider">
-          {EVENT_LEADERSHIP.presenter} • {EVENT_LEADERSHIP.motto}
+        <footer className="relative z-10 border-t border-amber-400/20 bg-[#030920]/95 py-4 px-4 text-center space-y-1.5">
+          <div className="text-[11px] text-amber-300/90 font-semibold tracking-wider">
+            {EVENT_LEADERSHIP.presenter} • {EVENT_LEADERSHIP.motto}
+          </div>
+          <div className="pt-1.5 border-t border-white/10 max-w-md mx-auto space-y-0.5">
+            <div className="text-xs sm:text-sm font-extrabold text-white tracking-wide">
+              Made by Saksham Sujesh Shah
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-amber-200 tabular-nums">
+              Contact:{' '}
+              <a href="tel:7875385656" className="hover:underline">
+                7875385656
+              </a>{' '}
+              /{' '}
+              <a href="tel:8411035656" className="hover:underline">
+                8411035656
+              </a>
+            </div>
+          </div>
         </footer>
       </div>
+
+      {showCreditPopup && (
+        <DeveloperCreditModal onClose={() => setShowCreditPopup(false)} />
+      )}
     </div>
   );
 };
