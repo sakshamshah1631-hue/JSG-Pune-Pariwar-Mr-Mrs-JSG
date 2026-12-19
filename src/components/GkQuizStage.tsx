@@ -473,7 +473,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
               </span>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded bg-[#181625] border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  Random Draw #{currentPair.no}
+                  Random Set #{currentPair.no} (Orig Q{currentPair.origQNo} • 1-to-1)
                 </span>
                 <button
                   type="button"
@@ -862,7 +862,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
                   >
                     <div className="flex items-center justify-between text-[11px] mb-1">
                       <span className="font-extrabold text-amber-300">
-                        {p.reserve ? `Tie-Breaker #${p.no}` : `Set #${p.no}`}
+                        Set #{p.no} (Orig Q{p.origQNo} GK + Q{p.origQNo} Logic)
                         {isCurrent && (
                           <span className="ml-2 px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/50 text-sky-200 text-[10px]">
                             ON SCREEN
