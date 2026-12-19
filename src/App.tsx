@@ -15,6 +15,7 @@ import {
   clearAuthToken,
   getSavedAuthToken,
   loadLocalCache,
+  onAuthExpired,
   saveLocalCache,
 } from './lib/syncClient';
 import { GalaBackdrop } from './components/GalaBackdrop';
@@ -73,6 +74,8 @@ export const App: React.FC = () => {
 
   const activePanelRef = useRef(activePanel);
   activePanelRef.current = activePanel;
+  const unlockedRolesRef = useRef(unlockedRoles);
+  unlockedRolesRef.current = unlockedRoles;
 
   const getPreferredAuthToken = useCallback((panel: ActivePanel): string | null => {
     if (panel === 'admin') return getSavedAuthToken('admin');
@@ -98,15 +101,27 @@ export const App: React.FC = () => {
         }
       });
     });
+
+    const unsub = onAuthExpired((expiredRole) => {
+      setUnlockedRoles((prev) => ({ ...prev, [expiredRole]: false }));
+    });
+    return () => unsub();
   }, []);
 
   useEffect(() => {
     let alive = true;
 
     const refreshWithAuth = () => {
-      const tok = getPreferredAuthToken(activePanelRef.current);
+      const panel = activePanelRef.current;
+      const tok = getPreferredAuthToken(panel);
       void apiFetchState(tok).then((remote) => {
-        if (alive && remote) syncFromState(remote);
+        if (!alive || !remote) return;
+        if (panel === 'admin' && unlockedRolesRef.current.admin && !remote.judgeRounds) {
+          clearAuthToken('admin');
+          setUnlockedRoles((prev) => ({ ...prev, admin: false }));
+          return;
+        }
+        syncFromState(remote);
       });
     };
 
@@ -239,6 +254,7 @@ export const App: React.FC = () => {
                     error: res.error,
                     consensusPending: res.consensusPending,
                     consensusSynced: res.consensusSynced,
+                    matchMismatch: res.matchMismatch,
                   };
                 }}
                 onToggleEditMode={async (judgeId, roundId, coupleNo, isEditing) => {

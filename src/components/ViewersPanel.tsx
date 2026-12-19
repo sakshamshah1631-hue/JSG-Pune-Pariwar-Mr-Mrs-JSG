@@ -488,20 +488,20 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
 
           {/* Primary Table (Desktop) — ZERO Finale Points & ZERO Judge Marks */}
           <div className="hidden md:block overflow-x-auto rounded-xl border border-amber-400/20">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-separate border-spacing-0">
               <thead>
-                <tr className="bg-[#051142] text-[11px] uppercase tracking-wider text-amber-300 border-b border-amber-400/25">
-                  <th className="py-3 px-3.5">Sr.No.</th>
-                  <th className="py-3 px-3.5">Participant / Couple</th>
+                <tr className="bg-[#051142] text-[11px] uppercase tracking-wider text-amber-300">
+                  <th className="py-3 px-3.5 border-b border-amber-400/25">Sr.No.</th>
+                  <th className="py-3 px-3.5 border-b border-amber-400/25">Participant / Couple</th>
                   {primaryRounds.map((r) => (
-                    <th key={r.id} className="py-3 px-2.5 text-center">
+                    <th key={r.id} className="py-3 px-2.5 text-center border-b border-amber-400/25">
                       <div>{r.shortName}</div>
                       <div className="text-[9px] font-semibold text-slate-400">
                         Max {r.maxCombined}
                       </div>
                     </th>
                   ))}
-                  <th className="py-3 px-4 text-right bg-black/55 text-white">
+                  <th className="py-3 px-4 text-right bg-black/55 text-white border-b border-amber-400/25">
                     <div>Primary Points</div>
                     <div className="text-[9px] font-semibold text-amber-300">
                       Max {primaryMaxTotal.toLocaleString()}
@@ -509,7 +509,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10 text-sm">
+              <tbody className="text-sm">
                 {filteredPrimaryRows.map((row) => {
                   const batch = getCoupleBatchStyle(row.srNo);
                   const fmtRound = (val: number | null) => (val === null ? '—' : val);
@@ -517,6 +517,12 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                     hasAnyPrimaryScores &&
                     row.isTop10Finalist &&
                     (state.top10Locked || row.hasAnyPrimarySubmitted);
+                  const tdSep = isQualified
+                    ? 'border-t border-b border-[#CCFF00]/45'
+                    : 'border-b border-white/10';
+                  const firstLeftBorder = isQualified
+                    ? 'border-l-4 border-l-[#CCFF00]'
+                    : batch.rowAccentClass;
 
                   return (
                     <tr
@@ -524,18 +530,18 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                       style={isQualified ? PRIMARY_QUALIFIED_FADE_STYLE : undefined}
                       className={
                         isQualified
-                          ? 'border-l-4 border-l-[#CCFF00] shadow-[inset_0_1px_0_rgba(204,255,0,0.45),inset_0_-1px_0_rgba(59,130,246,0.35)] transition-colors'
-                          : `hover:bg-white/[0.04] bg-[#040D32]/85 ${batch.rowAccentClass}`
+                          ? 'transition-colors'
+                          : 'hover:bg-white/[0.04] bg-[#040D32]/85'
                       }
                     >
-                      <td className="py-2.5 px-3.5">
+                      <td className={`py-2.5 px-3.5 ${tdSep} ${firstLeftBorder}`}>
                         <span
                           className={`inline-flex items-center justify-center min-w-[2.5rem] px-2.5 py-1 rounded-lg text-xs font-extrabold border ${batch.pillClass}`}
                         >
                           #{row.srNo}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3.5">
+                      <td className={`py-2.5 px-3.5 ${tdSep}`}>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-white">
                             {row.name || `Couple Serial #${row.srNo}`}
@@ -555,7 +561,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                       {primaryRounds.map((r) => (
                         <td
                           key={r.id}
-                          className="py-2.5 px-2.5 text-center tabular-nums text-slate-200"
+                          className={`py-2.5 px-2.5 text-center tabular-nums text-slate-200 ${tdSep}`}
                         >
                           {fmtRound(
                             row.primaryRoundTotals[
@@ -565,8 +571,8 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                         </td>
                       ))}
                       <td
-                        className={`py-2.5 px-4 text-right ${
-                          isQualified ? 'bg-blue-950/20' : 'bg-black/45'
+                        className={`py-2.5 px-4 text-right ${tdSep} ${
+                          isQualified ? 'bg-blue-950/15' : 'bg-black/45'
                         }`}
                       >
                         {row.hasAnyPrimarySubmitted ? (
@@ -729,20 +735,20 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                     ← Swipe left/right to see all finale rounds →
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[460px] text-left border-collapse">
+                    <table className="w-full min-w-[460px] text-left border-separate border-spacing-0">
                       <thead>
-                        <tr className="bg-[#051142] text-[11px] uppercase tracking-wider text-amber-300 border-b border-white/10">
-                          <th className="py-2.5 px-3">Sr.No.</th>
-                          <th className="py-2.5 px-3">Finalist Couple</th>
+                        <tr className="bg-[#051142] text-[11px] uppercase tracking-wider text-amber-300">
+                          <th className="py-2.5 px-3 border-b border-white/10">Sr.No.</th>
+                          <th className="py-2.5 px-3 border-b border-white/10">Finalist Couple</th>
                           {finaleRounds.map((r) => (
-                            <th key={r.id} className="py-2.5 px-2.5 text-center">
+                            <th key={r.id} className="py-2.5 px-2.5 text-center border-b border-white/10">
                               <div>{r.shortName}</div>
                               <div className="text-[9px] font-semibold text-slate-400">
                                 Max {r.maxCombined.toLocaleString()}
                               </div>
                             </th>
                           ))}
-                          <th className="py-2.5 px-4 text-right bg-black/55 text-white">
+                          <th className="py-2.5 px-4 text-right bg-black/55 text-white border-b border-white/10">
                             <div>Finale Score</div>
                             <div className="text-[9px] font-semibold text-emerald-300">
                               Max {finaleMaxTotal.toLocaleString()}
@@ -750,7 +756,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/10 text-sm">
+                      <tbody className="text-sm">
                         {catRows.map((row) => {
                           const batch = getCoupleBatchStyle(row.srNo);
                           const fmtF = (v: number | null) => (v === null ? '—' : v);
@@ -761,26 +767,34 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                             : isRunner
                             ? FINALE_RUNNER_SILVER_FADE_STYLE
                             : undefined;
+                          const tdSep = isWinner
+                            ? 'border-t border-b border-amber-400/50'
+                            : isRunner
+                            ? 'border-t border-b border-slate-300/45'
+                            : 'border-b border-white/10';
+                          const firstLeft = isWinner
+                            ? 'border-l-4 border-l-amber-400'
+                            : isRunner
+                            ? 'border-l-4 border-l-slate-300'
+                            : batch.rowAccentClass;
                           return (
                             <tr
                               key={row.srNo}
                               style={rowStyle}
                               className={
-                                isWinner
-                                  ? 'border-l-4 border-l-amber-400 shadow-[inset_0_1px_0_rgba(250,204,21,0.45),inset_0_-1px_0_rgba(250,204,21,0.25)] transition-colors'
-                                  : isRunner
-                                  ? 'border-l-4 border-l-slate-300 shadow-[inset_0_1px_0_rgba(226,232,240,0.4),inset_0_-1px_0_rgba(148,163,184,0.25)] transition-colors'
-                                  : `bg-[#040D32]/90 ${batch.rowAccentClass}`
+                                isWinner || isRunner
+                                  ? 'transition-colors'
+                                  : 'bg-[#040D32]/90 hover:bg-white/[0.03]'
                               }
                             >
-                              <td className="py-2.5 px-3">
+                              <td className={`py-2.5 px-3 ${tdSep} ${firstLeft}`}>
                                 <span
                                   className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${batch.pillClass}`}
                                 >
                                   #{row.srNo}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-3">
+                              <td className={`py-2.5 px-3 ${tdSep}`}>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-bold text-white">
                                     {getFinaleCoupleDisplayName(row.srNo, row.name)}
@@ -800,7 +814,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                               {finaleRounds.map((r) => (
                                 <td
                                   key={r.id}
-                                  className="py-2.5 px-2.5 text-center tabular-nums text-slate-200"
+                                  className={`py-2.5 px-2.5 text-center tabular-nums text-slate-200 ${tdSep}`}
                                 >
                                   {fmtF(
                                     row.finaleRoundTotals[
@@ -810,7 +824,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                                 </td>
                               ))}
                               <td
-                                className={`py-2.5 px-4 text-right ${
+                                className={`py-2.5 px-4 text-right ${tdSep} ${
                                   isWinner || isRunner ? 'bg-black/20' : 'bg-black/45'
                                 }`}
                               >

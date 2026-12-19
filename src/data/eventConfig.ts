@@ -192,8 +192,8 @@ export const ROUNDS: RoundMeta[] = [
     maxPerJudge: 200,
     maxCombined: 600,
     allowsNegative: true,
-    stageControlledNote: 'Max 200 per judge (600 total) • +100/-50 • All 3 judges mark & match Admin (or 3/3 consensus).',
-    description: 'Grand Finale opener (Max 200/judge = 600 total): +100 Correct, -50 Wrong.',
+    stageControlledNote: 'Max 200 per judge (600 total) • Judges only: all 3 judges must enter & match the exact same score.',
+    description: 'Grand Finale opener (Max 200/judge = 600 total) — Judges mark independently; all 3 numbers must match.',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'matchFollowing'),
   },
   {

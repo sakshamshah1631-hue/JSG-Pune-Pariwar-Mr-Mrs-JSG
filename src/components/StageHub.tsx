@@ -1,16 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
   Flame,
   Music,
   Pause,
   Play,
   RotateCcw,
-  Save,
   Sparkles,
   Timer,
-  XCircle,
 } from 'lucide-react';
 import { EventState, QuizTurnRecord, RoundId } from '../types/event';
 import {
@@ -73,16 +69,11 @@ export const StageHub: React.FC<StageHubProps> = ({
     }
   }, [state, tab]);
 
-  // Match the Following interactive state
+  // Top 10 eligible finalists for Grand Finale rounds
   const top10Couples = useMemo(
     () => getEligibleCouplesForRound(state, 'matchFollowing'),
     [state]
   );
-  const [matchCoupleNo, setMatchCoupleNo] = useState<number>(top10Couples[0]?.srNo ?? 1);
-  const [matchCorrect, setMatchCorrect] = useState(0);
-  const [matchWrong, setMatchWrong] = useState(0);
-  const [matchMsg, setMatchMsg] = useState<string | null>(null);
-  const [matchErr, setMatchErr] = useState<string | null>(null);
 
   // Dance Pe Chance Maar Le 1.5-Minute Timer State
   const [danceCoupleNo, setDanceCoupleNo] = useState<number>(top10Couples[0]?.srNo ?? 1);
@@ -93,13 +84,10 @@ export const StageHub: React.FC<StageHubProps> = ({
   const danceTickRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!top10Couples.some((c) => c.srNo === matchCoupleNo) && top10Couples[0]) {
-      setMatchCoupleNo(top10Couples[0].srNo);
-    }
     if (!top10Couples.some((c) => c.srNo === danceCoupleNo) && top10Couples[0]) {
       setDanceCoupleNo(top10Couples[0].srNo);
     }
-  }, [top10Couples, matchCoupleNo, danceCoupleNo]);
+  }, [top10Couples, danceCoupleNo]);
 
   useEffect(() => {
     if (dancePhase !== 'running') {
@@ -119,38 +107,7 @@ export const StageHub: React.FC<StageHubProps> = ({
     return () => window.clearInterval(id);
   }, [dancePhase]);
 
-  const matchPerJudge = Math.max(-500, Math.min(200, matchCorrect * 100 - matchWrong * 50));
   const matchGate = checkRoundUnlockGate(state, 'matchFollowing');
-
-  const handleSubmitMatch = async () => {
-    setMatchMsg(null);
-    setMatchErr(null);
-    const res = await onPostStageScore({
-      roundId: 'matchFollowing',
-      coupleNo: matchCoupleNo,
-      perJudgeScore: matchPerJudge,
-      turnRecord: {
-        coupleNo: matchCoupleNo,
-        roundId: 'matchFollowing',
-        questionsAttempted: matchCorrect + matchWrong,
-        correctCount: matchCorrect,
-        wrongCount: matchWrong,
-        skippedCount: 0,
-        timedOutCount: 0,
-        perJudgeDelta: matchPerJudge,
-        combinedDelta: matchPerJudge * 3,
-        syncedToJudges: true,
-        updatedAt: new Date().toISOString(),
-      },
-    });
-    if (!res.ok) {
-      setMatchErr(res.error || 'Could not post Match the Following score');
-      return;
-    }
-    setMatchMsg(
-      `Saved Admin Reference Score ${matchPerJudge >= 0 ? `+${matchPerJudge}` : matchPerJudge} per judge for Couple #${matchCoupleNo}. Waiting for all 3 judges to mark and match on their panels!`
-    );
-  };
 
   // STRICT Chronological Tab Sequence: Primary R3 -> GF1 -> GF2 -> Final Rapid Fire -> Surprise Element LAST
   const stageTabs = (
@@ -210,7 +167,7 @@ export const StageHub: React.FC<StageHubProps> = ({
         />
       )}
 
-      {/* GF1: MATCH THE FOLLOWING */}
+      {/* GF1: MATCH THE FOLLOWING — JUDGE-ONLY SCORING MONITOR (ZERO ADMIN SCORING) */}
       {tab === 'matchFollowing' && (
         <section className="gala-surface rounded-2xl p-5 sm:p-6 space-y-5 border-2 border-amber-400/45">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -219,32 +176,11 @@ export const StageHub: React.FC<StageHubProps> = ({
                 Grand Finale Round 1 • Top 10 Toppers (3 + 4 + 3)
               </div>
               <h2 className="font-display text-2xl font-extrabold text-white mt-0.5">
-                GF1: Match the Following (+100 / -50)
+                GF1: Match the Following (Judges Only • Max 200/j)
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Max <strong>200 per judge (600 combined)</strong> • Correct = <strong>+100 each judge</strong> • Incorrect = <strong>-50 each judge</strong>. Admin sets reference only — all 3 judges mark independently on their panels (must match Admin, or 3/3 unanimous consensus updates Admin).
+                Admin does <strong>NOT</strong> score Match the Following. All 3 Judges mark independently on their Judge Panels (Max <strong>200/judge</strong>) — scores publish only when <strong>all 3 judges match the exact same number</strong>.
               </p>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-amber-300 mb-1">
-                Select Top 10 Finalist
-              </label>
-              <select
-                value={matchCoupleNo}
-                onChange={(e) => {
-                  setMatchCoupleNo(Number(e.target.value));
-                  setMatchCorrect(0);
-                  setMatchWrong(0);
-                  setMatchMsg(null);
-                }}
-                className="px-3.5 py-2 rounded-xl bg-[#030A26] border border-amber-400/50 text-sm font-bold text-white"
-              >
-                {top10Couples.map((c) => (
-                  <option key={c.srNo} value={c.srNo}>
-                    Couple #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 
@@ -254,120 +190,86 @@ export const StageHub: React.FC<StageHubProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button
-              type="button"
-              onClick={() => setMatchCorrect((c) => c + 1)}
-              className="rounded-2xl p-6 bg-emerald-700/90 hover:bg-emerald-600 border-2 border-emerald-400 text-white text-center space-y-2 shadow-lg"
-            >
-              <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-200" />
-              <div className="text-xl font-extrabold">Correct Match (+100)</div>
-              <div className="text-xs text-emerald-100">Adds +100 × 3 Judges (+300)</div>
-            </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {top10Couples.map((c) => {
+              const all3 = ['mansvi', 'kamlesh', 'manesh'] as const;
+              const entries = all3.map((j) => ({
+                id: j,
+                label: j === 'mansvi' ? 'Mansvi' : j === 'kamlesh' ? 'Kamlesh' : 'Manesh',
+                e: state.judgeRounds?.[j]?.matchFollowing?.[c.srNo],
+              }));
+              const allSub = entries.every((x) => Boolean(x.e?.isSubmitted));
+              const vals = entries
+                .map((x) =>
+                  x.e?.pendingMatchScore !== null && x.e?.pendingMatchScore !== undefined
+                    ? x.e.pendingMatchScore
+                    : x.e?.isSubmitted && x.e?.submitted
+                    ? x.e.submitted.matchScore ?? null
+                    : null
+                )
+                .filter((v): v is number => v !== null);
+              const hasMismatch = vals.length > 1 && new Set(vals).size > 1;
+              const matchedVal = allSub ? entries[0].e?.submitted?.matchScore ?? 0 : null;
 
-            <button
-              type="button"
-              onClick={() => setMatchWrong((w) => w + 1)}
-              className="rounded-2xl p-6 bg-red-700/90 hover:bg-red-600 border-2 border-red-400 text-white text-center space-y-2 shadow-lg"
-            >
-              <XCircle className="w-10 h-10 mx-auto text-red-200" />
-              <div className="text-xl font-extrabold">Incorrect Match (-50)</div>
-              <div className="text-xs text-red-100">Deducts -50 × 3 Judges (-150)</div>
-            </button>
-
-            <div className="rounded-2xl p-6 bg-[#040D32] border-2 border-amber-400/45 flex flex-col justify-between text-center">
-              <div className="text-xs uppercase font-bold text-slate-400">Live Couple Tally</div>
-              <div
-                className={`text-4xl font-black tabular-nums ${
-                  matchPerJudge >= 0 ? 'text-amber-300' : 'text-red-300'
-                }`}
-              >
-                {matchPerJudge >= 0 ? `+${matchPerJudge}` : matchPerJudge}
-                <span className="block text-xs font-bold text-slate-300 mt-1">
-                  per judge ({matchPerJudge * 3} combined)
-                </span>
-              </div>
-              <div className="text-xs text-slate-300">
-                {matchCorrect} Correct • {matchWrong} Wrong • Max 200/j
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMatchCorrect(0);
-                setMatchWrong(0);
-                setMatchMsg(null);
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#040B27] border border-slate-600 text-xs font-bold text-slate-200"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset Counter
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSubmitMatch()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950 font-extrabold text-sm shadow-lg"
-            >
-              <Save className="w-4 h-4" />
-              Save Admin Reference Score (#{matchCoupleNo})
-            </button>
-          </div>
-
-          {(() => {
-            const refRec = state.quizRecords?.[`matchFollowing_${matchCoupleNo}`];
-            const judgeIds: Array<{ id: 'mansvi' | 'kamlesh' | 'manesh'; label: string }> = [
-              { id: 'mansvi', label: 'Mansvi' },
-              { id: 'kamlesh', label: 'Kamlesh' },
-              { id: 'manesh', label: 'Manesh' },
-            ];
-            return (
-              <div className="rounded-xl p-3 bg-[#030A26] border border-amber-400/35 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-200">
-                  Admin Reference Score:{' '}
-                  <strong className="text-amber-300">
-                    {refRec ? `${refRec.perJudgeDelta >= 0 ? `+${refRec.perJudgeDelta}` : refRec.perJudgeDelta}/j` : 'Not saved yet'}
-                  </strong>
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {judgeIds.map((j) => {
-                    const je = state.judgeRounds?.[j.id]?.matchFollowing?.[matchCoupleNo];
-                    const isSub = Boolean(je?.isSubmitted);
-                    const hasPending = je?.pendingMatchScore !== null && je?.pendingMatchScore !== undefined;
-                    return (
-                      <span
-                        key={j.id}
-                        className={`px-2 py-0.5 rounded-full font-bold border ${
-                          isSub
-                            ? 'bg-emerald-950 border-emerald-400/60 text-emerald-300'
-                            : hasPending
-                            ? 'bg-amber-950 border-amber-400/60 text-amber-300'
-                            : 'bg-slate-900 border-slate-600 text-slate-300'
-                        }`}
-                      >
-                        {j.label}: {isSub ? `Submitted (${je?.submitted?.matchScore ?? 0})` : hasPending ? `Pending Consensus (${je?.pendingMatchScore})` : 'Pending'}
+              return (
+                <div
+                  key={c.srNo}
+                  className={`rounded-xl p-3.5 border flex flex-col gap-2 ${
+                    allSub
+                      ? 'bg-emerald-950/25 border-emerald-400/50'
+                      : hasMismatch
+                      ? 'bg-red-950/25 border-red-400/60'
+                      : 'bg-[#030A26] border-amber-400/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-white">
+                      #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
+                    </span>
+                    {allSub ? (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold">
+                        3/3 Matched ({matchedVal}/j)
                       </span>
-                    );
-                  })}
+                    ) : hasMismatch ? (
+                      <span className="px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/60 text-red-300 text-[10px] font-extrabold">
+                        Mismatch — Judges Re-Checking
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold">
+                        Waiting for Judges
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {entries.map((x) => {
+                      const isSub = Boolean(x.e?.isSubmitted);
+                      const hasPend =
+                        x.e?.pendingMatchScore !== null && x.e?.pendingMatchScore !== undefined;
+                      return (
+                        <span
+                          key={x.id}
+                          className={`px-2 py-0.5 rounded-full border font-semibold ${
+                            isSub
+                              ? 'bg-emerald-950 border-emerald-400/50 text-emerald-300'
+                              : hasPend
+                              ? 'bg-amber-950 border-amber-400/50 text-amber-200'
+                              : 'bg-slate-900 border-slate-600 text-slate-300'
+                          }`}
+                        >
+                          {x.label}:{' '}
+                          {isSub
+                            ? `Submitted (${x.e?.submitted?.matchScore ?? 0})`
+                            : hasPend
+                            ? `Entered (${x.e?.pendingMatchScore})`
+                            : 'Pending'}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
-
-          {matchErr && (
-            <div className="rounded-xl p-3 bg-red-950/85 border border-red-400 text-xs text-red-100 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-300" />
-              {matchErr}
-            </div>
-          )}
-          {matchMsg && (
-            <div className="rounded-xl p-3 bg-emerald-950/85 border border-emerald-400 text-xs text-emerald-200 font-semibold">
-              {matchMsg}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </section>
       )}
 

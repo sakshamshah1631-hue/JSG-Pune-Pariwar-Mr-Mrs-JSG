@@ -386,28 +386,40 @@ export function getExclusiveFinaleCategoryRows(
   const result: FinaleCategoryRow[] = [];
 
   for (const grp of AGE_GROUPS) {
-    const scoredSorted = finalists
-      .filter((f) => f.ageGroupIndex === grp.id)
+    const grpFinalists = finalists.filter((f) => f.ageGroupIndex === grp.id);
+    // Rank strictly among submitted finalists so an unsubmitted 0 never beats a negative Finale score!
+    const submittedSorted = grpFinalists
+      .filter((f) => f.hasAnyFinaleSubmitted)
       .sort((a, b) => b.finaleTotal - a.finaleTotal || a.srNo - b.srNo);
 
+    const rankBySr = new Map<number, { rank: number; awardLabel: 'WINNER' | 'RUNNER-UP' | null }>();
     let rank = 0;
     let prevScore: number | null = null;
-    const rankedRows: FinaleCategoryRow[] = scoredSorted.map((row, idx) => {
-      if (!row.hasAnyFinaleSubmitted) {
-        return { ...row, categoryRank: 0, awardLabel: null };
-      }
+    submittedSorted.forEach((row, idx) => {
       if (prevScore === null || row.finaleTotal < prevScore) {
         rank = idx + 1;
         prevScore = row.finaleTotal;
       }
       const awardLabel = rank === 1 ? 'WINNER' : rank === 2 ? 'RUNNER-UP' : null;
-      return { ...row, categoryRank: rank, awardLabel };
+      rankBySr.set(row.srNo, { rank, awardLabel });
     });
 
-    if (!sortByScore) {
-      rankedRows.sort((a, b) => a.srNo - b.srNo);
-    }
-    result.push(...rankedRows);
+    const unsubmittedSorted = grpFinalists
+      .filter((f) => !f.hasAnyFinaleSubmitted)
+      .sort((a, b) => a.srNo - b.srNo);
+
+    const ordered = sortByScore
+      ? [...submittedSorted, ...unsubmittedSorted]
+      : [...grpFinalists].sort((a, b) => a.srNo - b.srNo);
+
+    ordered.forEach((row) => {
+      const info = rankBySr.get(row.srNo);
+      result.push({
+        ...row,
+        categoryRank: info ? info.rank : 0,
+        awardLabel: info ? info.awardLabel : null,
+      });
+    });
   }
 
   return result;

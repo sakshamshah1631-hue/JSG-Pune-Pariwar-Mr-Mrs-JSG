@@ -959,6 +959,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </td>
                         <td className="py-2 px-3">
                           <input
+                            key={`${c.srNo}-${c.name}`}
                             type="text"
                             defaultValue={c.name}
                             onBlur={(e) => {

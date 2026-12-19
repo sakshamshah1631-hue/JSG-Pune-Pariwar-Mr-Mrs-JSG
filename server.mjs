@@ -70,13 +70,14 @@ const VALID_STATUSES = ['completed', 'live', 'upcoming'];
 const TOTAL_COUPLES = 22;
 
 function ensureSecret() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (fs.existsSync(SECRET_FILE)) {
-    return fs.readFileSync(SECRET_FILE, 'utf-8').trim();
+  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim()) {
+    return process.env.AUTH_SECRET.trim();
   }
-  const secret = crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(SECRET_FILE, secret, 'utf-8');
-  return secret;
+  // Deterministic secret derived from PASSCODES so tokens remain valid across server restarts & Render deploys!
+  return crypto
+    .createHmac('sha256', PASSCODES.admin)
+    .update(`jsg-pune-pariwar-session-key-${PASSCODES.mansvi}-${PASSCODES.kamlesh}-${PASSCODES.manesh}`)
+    .digest('hex');
 }
 
 const AUTH_SECRET = ensureSecret();
@@ -90,7 +91,7 @@ function signToken(role) {
 function verifyToken(token) {
   if (!token || typeof token !== 'string') return null;
   try {
-    const decoded = Buffer.from(token, 'base64url').toString('utf-8');
+    const decoded = Buffer.from(token.trim(), 'base64url').toString('utf-8');
     const parts = decoded.split(':');
     if (parts.length !== 3) return null;
     const [role, ts, sig] = parts;
@@ -245,6 +246,9 @@ function loadState() {
         for (const c of merged.couples) {
           if (!merged.judgeRounds[j][r.id][c.srNo]) {
             merged.judgeRounds[j][r.id][c.srNo] = createEmptyEntry(r.id);
+          } else {
+            merged.judgeRounds[j][r.id][c.srNo].pendingMatchScore =
+              merged.judgeRounds[j][r.id][c.srNo].pendingMatchScore ?? null;
           }
         }
       }
@@ -967,86 +971,36 @@ const server = http.createServer(async (req, res) => {
         entry.draft[field] = nextValues[field];
       }
 
-      // Match the Following special judge consensus rule (ONLY for matchFollowing!)
+      // Match the Following special rule (ONLY for matchFollowing!):
+      // Judges mark independently (Admin does NOT score); all 3 judges must match the exact same number to submit & publish!
       if (roundId === 'matchFollowing') {
-        const refRec = currentState.quizRecords?.[`matchFollowing_${sr}`];
-        if (!refRec) {
-          return sendJson(res, 409, {
-            error: `Exclusive Stage Panel has not submitted the Match the Following reference score for Couple #${sr} yet.`,
-          });
-        }
-        const adminRef = snapTenTable('matchScore', refRec.perJudgeDelta);
         const val = nextValues.matchScore;
+        entry.pendingMatchScore = val;
 
-        if (val === adminRef) {
-          if (entry.isSubmitted && entry.submitted) {
-            appendAudit(
-              `Judge: ${JUDGE_NAMES[judgeId]}`,
-              judgeId,
-              sr,
-              roundId,
-              'matchScore',
-              entry.submitted.matchScore ?? 0,
-              val
-            );
-          }
-          entry.pendingMatchScore = null;
-          entry.submitted = { matchScore: val };
-          entry.isSubmitted = true;
-          entry.isEditing = false;
-          entry.submittedAt = new Date().toISOString();
-          refRec.syncedToJudges = JUDGES.every((j) =>
-            Boolean(currentState.judgeRounds[j]?.matchFollowing?.[sr]?.isSubmitted)
-          );
-          touchAndSave();
-          return sendJson(res, 200, { ok: true, state: getAuthorizedState(authRole) });
-        }
-
-        // Judge's value differs from Admin's reference score:
-        const otherJudges = JUDGES.filter((j) => j !== judgeId);
-        const anyOtherLockedAdmin = otherJudges.some((oj) => {
-          const oe = currentState.judgeRounds[oj]?.matchFollowing?.[sr];
-          return oe?.isSubmitted && !oe?.isEditing && oe?.submitted?.matchScore === adminRef;
-        });
-
-        if (anyOtherLockedAdmin) {
-          if (!entry.isSubmitted) {
-            entry.pendingMatchScore = null;
-          }
-          touchAndSave();
-          return sendJson(res, 409, {
-            error: `Score mismatch! Your Match the Following score (${val}) does not match the official score and cannot be submitted.`,
-          });
-        }
-
-        const getJudgeTargetVal = (j) => {
+        const getJudgeCandidateVal = (j) => {
           if (j === judgeId) return val;
           const oe = currentState.judgeRounds[j]?.matchFollowing?.[sr];
           if (!oe) return null;
           if (oe.pendingMatchScore !== null && oe.pendingMatchScore !== undefined) {
             return oe.pendingMatchScore;
           }
-          if (oe.isSubmitted && oe.submitted) {
+          if (oe.isSubmitted && !oe.isEditing && oe.submitted) {
             return oe.submitted.matchScore ?? null;
           }
           return null;
         };
 
-        const allThreeSame = JUDGES.every((j) => getJudgeTargetVal(j) === val);
-        if (allThreeSame) {
-          // 3/3 unanimous consensus overrides Admin's reference mark & submits all 3 judges!
-          refRec.perJudgeDelta = val;
-          refRec.combinedDelta = val * 3;
-          refRec.syncedToJudges = true;
-          refRec.updatedAt = new Date().toISOString();
-          appendAudit('Match 3/3 Consensus (Admin Ref)', judgeId, sr, 'matchFollowing', 'matchScore', adminRef, val);
+        const candidateVals = JUDGES.map((j) => getJudgeCandidateVal(j));
+        const allEntered = candidateVals.every((v) => v !== null && v !== undefined);
+        const allThreeMatch = allEntered && candidateVals.every((v) => v === val);
 
+        if (allThreeMatch) {
           const nowIso = new Date().toISOString();
           for (const j of JUDGES) {
             const je = ensureEntry(j, 'matchFollowing', sr);
             const prevVal = je.isSubmitted && je.submitted ? je.submitted.matchScore ?? 0 : 0;
             if (je.isSubmitted && prevVal !== val) {
-              appendAudit('Match 3/3 Consensus', j, sr, 'matchFollowing', 'matchScore', prevVal, val);
+              appendAudit('Match 3/3 Matched', j, sr, 'matchFollowing', 'matchScore', prevVal, val);
             }
             je.draft = { matchScore: val };
             je.submitted = { matchScore: val };
@@ -1055,6 +1009,19 @@ const server = http.createServer(async (req, res) => {
             je.pendingMatchScore = null;
             je.submittedAt = nowIso;
           }
+          currentState.quizRecords[`matchFollowing_${sr}`] = {
+            coupleNo: sr,
+            roundId: 'matchFollowing',
+            questionsAttempted: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            skippedCount: 0,
+            timedOutCount: 0,
+            perJudgeDelta: val,
+            combinedDelta: val * 3,
+            syncedToJudges: true,
+            updatedAt: nowIso,
+          };
           touchAndSave();
           return sendJson(res, 200, {
             ok: true,
@@ -1063,16 +1030,18 @@ const server = http.createServer(async (req, res) => {
           });
         }
 
-        // Hold this mismatched value as pending consensus (NOT submitted & NOT scored!)
-        entry.pendingMatchScore = val;
+        // Not all 3 equal yet — keep unsubmitted if not previously published, and detect mismatch if 2+ entered different values
         if (!entry.isSubmitted) {
           entry.isSubmitted = false;
           entry.submitted = null;
         }
+        const enteredNonNull = candidateVals.filter((v) => v !== null && v !== undefined);
+        const hasMismatch = new Set(enteredNonNull).size > 1;
         touchAndSave();
         return sendJson(res, 200, {
           ok: true,
-          consensusPending: true,
+          consensusPending: !hasMismatch,
+          matchMismatch: hasMismatch,
           state: getAuthorizedState(authRole),
         });
       }
@@ -1179,8 +1148,13 @@ const server = http.createServer(async (req, res) => {
     try {
       const { roundId, coupleNo, perJudgeScore, turnRecord, addUsedQuestionIds, addUsedGkPairNos } =
         await readJsonBody(req);
-      if (!['gkQuiz', 'matchFollowing', 'rapidFire'].includes(roundId)) {
-        return sendJson(res, 400, { error: 'Invalid stage scoring roundId' });
+      if (!['gkQuiz', 'rapidFire'].includes(roundId)) {
+        return sendJson(res, 400, {
+          error:
+            roundId === 'matchFollowing'
+              ? 'Match the Following is scored ONLY by the 3 Judges (all 3 must submit the same score).'
+              : 'Invalid stage scoring roundId',
+        });
       }
       const rMeta = ROUNDS_ORDER.find((r) => r.id === roundId);
       const sr = Number(coupleNo);
@@ -1196,26 +1170,10 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      if (roundId === 'matchFollowing') {
-        if (!isRoundEnabledServer(currentState, 'matchFollowing')) {
-          return sendJson(res, 403, { error: 'GF1: Match the Following is disabled by Admin.' });
-        }
-        const macro = checkMacroRoundGate(currentState, 'matchFollowing');
-        if (!macro.allowed) {
-          return sendJson(res, 409, {
-            error: `Round locked until all judges submit ${macro.blockingRoundName} (Pending: ${macro.pendingJudge} #${macro.pendingCoupleNo})`,
-          });
-        }
-        const eligible = getEligibleCoupleNos(currentState, 'matchFollowing');
-        if (!eligible.includes(sr)) {
-          return sendJson(res, 400, { error: `Couple #${sr} is not eligible in Match the Following.` });
-        }
-      } else {
-        for (const j of JUDGES) {
-          const access = checkCoupleRoundAccessServer(currentState, j, roundId, sr);
-          if (!access.allowed) {
-            return sendJson(res, access.status || 409, { error: access.message });
-          }
+      for (const j of JUDGES) {
+        const access = checkCoupleRoundAccessServer(currentState, j, roundId, sr);
+        if (!access.allowed) {
+          return sendJson(res, access.status || 409, { error: access.message });
         }
       }
 
@@ -1232,42 +1190,6 @@ const server = http.createServer(async (req, res) => {
 
       const field = rMeta.criteria[0];
       const snappedVal = snapTenTable(field, perJudgeScore);
-
-      if (roundId === 'matchFollowing') {
-        // Save ONLY Admin's reference record — DO NOT auto-submit judges! Judges mark & match themselves.
-        for (const j of JUDGES) {
-          const entry = ensureEntry(j, 'matchFollowing', sr);
-          if (entry.pendingMatchScore === snappedVal) {
-            entry.submitted = { matchScore: snappedVal };
-            entry.draft = { matchScore: snappedVal };
-            entry.isSubmitted = true;
-            entry.isEditing = false;
-            entry.pendingMatchScore = null;
-            entry.submittedAt = new Date().toISOString();
-          } else if (entry.isSubmitted && entry.submitted && entry.submitted.matchScore !== snappedVal) {
-            entry.pendingMatchScore = entry.submitted.matchScore ?? null;
-            entry.isSubmitted = false;
-            entry.isEditing = false;
-            entry.submitted = null;
-          }
-        }
-        const allSynced = JUDGES.every((j) =>
-          Boolean(currentState.judgeRounds[j]?.matchFollowing?.[sr]?.isSubmitted)
-        );
-        if (turnRecord) {
-          currentState.quizRecords[`matchFollowing_${sr}`] = {
-            ...turnRecord,
-            coupleNo: sr,
-            roundId: 'matchFollowing',
-            perJudgeDelta: snappedVal,
-            combinedDelta: snappedVal * 3,
-            syncedToJudges: allSynced,
-            updatedAt: new Date().toISOString(),
-          };
-        }
-        touchAndSave();
-        return sendJson(res, 200, { ok: true, state: getAuthorizedState(authRole) });
-      }
 
       for (const j of JUDGES) {
         const entry = ensureEntry(j, roundId, sr);

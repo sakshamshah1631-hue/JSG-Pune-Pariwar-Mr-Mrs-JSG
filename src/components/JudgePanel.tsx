@@ -49,6 +49,7 @@ interface JudgePanelProps {
     error?: string;
     consensusPending?: boolean;
     consensusSynced?: boolean;
+    matchMismatch?: boolean;
   }>;
   onToggleEditMode: (
     judgeId: JudgeId,
@@ -203,9 +204,13 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
       setActionError(res.error || 'Could not submit score');
       return;
     }
-    if (res.consensusPending) {
+    if (res.matchMismatch) {
       setActionError(
-        `Couple #${srNo}: Held for 3-Judge Consensus (your mark differs from Stage Panel — it will NOT score until all 3 judges submit the exact same value, or you match the Stage mark).`
+        `Couple #${srNo}: Score mismatch! Judges entered different scores — nothing was submitted or scored. All 3 judges must enter the EXACT SAME score.`
+      );
+    } else if (res.consensusPending) {
+      setActionError(
+        `Couple #${srNo}: Saved as Waiting for Other Judges — will submit & score once all 3 judges submit the exact same number.`
       );
     } else if (res.consensusSynced) {
       setActionError(null);
@@ -511,9 +516,6 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                 roundMeta.id === 'matchFollowing' &&
                 entry.pendingMatchScore !== null &&
                 entry.pendingMatchScore !== undefined;
-              const matchRefReady =
-                roundMeta.id !== 'matchFollowing' ||
-                Boolean(state.quizRecords?.[`matchFollowing_${couple.srNo}`]);
 
               return (
                 <div
@@ -548,7 +550,7 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                         <div className="text-[11px] flex items-center gap-1.5">
                           {hasPendingConsensus ? (
                             <span className="text-amber-300 font-bold">
-                              Held ({entry.pendingMatchScore}) — Pending 3/3 Consensus (Not Scored Yet)
+                              Entered ({entry.pendingMatchScore}) — Needs all 3 judges to match (Not scored yet)
                             </span>
                           ) : entry.isEditing ? (
                             <span className="text-sky-300 font-bold">Editing Submitted Score...</span>
@@ -562,13 +564,11 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                               <Lock className="w-3 h-3" />
                               {access.message}
                             </span>
-                          ) : !matchRefReady ? (
-                            <span className="text-amber-300 font-semibold">
-                              Waiting for Exclusive Stage Panel mark first...
-                            </span>
                           ) : (
                             <span className="text-emerald-300 font-semibold">
-                              Ready to Score &amp; Submit
+                              {roundMeta.id === 'matchFollowing'
+                                ? 'Ready — Enter score (all 3 judges must match)'
+                                : 'Ready to Score & Submit'}
                             </span>
                           )}
                         </div>

@@ -18,6 +18,23 @@ const CLIENT_ID_KEY = 'jsg_pune_rapidfire_client_id';
 
 export type AuthRole = JudgeId | 'admin';
 
+type AuthExpiredListener = (role: AuthRole) => void;
+const authExpiredListeners = new Set<AuthExpiredListener>();
+
+export function onAuthExpired(listener: AuthExpiredListener): () => void {
+  authExpiredListeners.add(listener);
+  return () => {
+    authExpiredListeners.delete(listener);
+  };
+}
+
+function handleAuthFailure(resStatus: number, errMsg: string | undefined, role: AuthRole): void {
+  if (resStatus === 401 || (resStatus === 403 && /authentication required|unlock judge panel/i.test(errMsg || ''))) {
+    clearAuthToken(role);
+    for (const cb of authExpiredListeners) cb(role);
+  }
+}
+
 export function getClientDeviceId(): string {
   try {
     let id = sessionStorage.getItem(CLIENT_ID_KEY);
@@ -256,6 +273,7 @@ export async function apiPostJudgeDraft(
       body: JSON.stringify({ judgeId, roundId, coupleNo, field, value }),
     });
     const data = await res.json();
+    if (!res.ok) handleAuthFailure(res.status, data.error, judgeId);
     return res.ok ? { ok: true, state: data.state } : { ok: false, error: data.error };
   } catch {
     return { ok: false, error: 'Network error' };
@@ -272,6 +290,7 @@ export async function apiPostJudgeSubmit(
   error?: string;
   consensusPending?: boolean;
   consensusSynced?: boolean;
+  matchMismatch?: boolean;
   state?: EventState;
 }> {
   const token = getSavedAuthToken(judgeId) || getSavedAuthToken('admin');
@@ -282,11 +301,13 @@ export async function apiPostJudgeSubmit(
       body: JSON.stringify({ judgeId, roundId, coupleNo, values }),
     });
     const data = await res.json();
+    if (!res.ok) handleAuthFailure(res.status, data.error, judgeId);
     return res.ok
       ? {
           ok: true,
           consensusPending: Boolean(data.consensusPending),
           consensusSynced: Boolean(data.consensusSynced),
+          matchMismatch: Boolean(data.matchMismatch),
           state: data.state,
         }
       : { ok: false, error: data.error };
@@ -363,6 +384,7 @@ export async function apiPostStageScore(payload: {
       body: JSON.stringify(payload),
     });
     const data = await res.json();
+    if (!res.ok) handleAuthFailure(res.status, data.error, 'admin');
     return res.ok ? { ok: true, state: data.state } : { ok: false, error: data.error };
   } catch {
     return { ok: false, error: 'Network error' };
@@ -381,6 +403,7 @@ export async function apiAdminAction(
       body: JSON.stringify(payload),
     });
     const data = await res.json();
+    if (!res.ok) handleAuthFailure(res.status, data.error, 'admin');
     return res.ok ? { ok: true, state: data.state } : { ok: false, error: data.error };
   } catch {
     return { ok: false, error: 'Network error' };

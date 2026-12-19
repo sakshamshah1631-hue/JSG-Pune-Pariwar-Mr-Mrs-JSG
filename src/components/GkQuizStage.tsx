@@ -170,13 +170,23 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
 
   // Persist the drawn pair immediately on the server so leaving this panel & returning NEVER repeats it!
   useEffect(() => {
-    if (activePairNo === null) return;
+    if (activePairNo === null) {
+      if (remainingCount > 0 && availableGkCouples.length > 0) {
+        const fresh = pickNextGkPair(usedSet);
+        if (fresh) {
+          setActivePairNo(fresh.no);
+          lastConsumedRef.current = fresh.no;
+          void onConsumeGkPair(fresh.no);
+        }
+      }
+      return;
+    }
     if (lastConsumedRef.current === activePairNo) return;
     lastConsumedRef.current = activePairNo;
     if (!usedSet.has(activePairNo)) {
       void onConsumeGkPair(activePairNo);
     }
-  }, [activePairNo, usedSet, onConsumeGkPair]);
+  }, [activePairNo, remainingCount, availableGkCouples.length, usedSet, onConsumeGkPair]);
 
   const coupleBatch = getCoupleBatchStyle(selectedCoupleNo);
   const existingRecord = state.quizRecords?.[`gkQuiz_${selectedCoupleNo}`];
