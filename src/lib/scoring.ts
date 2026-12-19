@@ -2,6 +2,7 @@ import {
   AGE_GROUPS,
   CRITERIA_BY_KEY,
   JUDGES,
+  OFFICIAL_COUPLE_NAMES,
   PRIMARY_ROUND_IDS,
   ROUNDS,
   getActiveOrderedRounds,
@@ -365,34 +366,48 @@ export function getPrimaryTableRows(state: EventState): PrimaryRankedRow[] {
   }));
 }
 
+export function getFinaleCoupleDisplayName(srNo: number, customName?: string): string {
+  const clean = customName?.trim();
+  if (clean) return clean;
+  return OFFICIAL_COUPLE_NAMES[srNo] || `Couple Serial #${srNo}`;
+}
+
 /**
  * Returns ONLY the 10 Grand Finale Finalists grouped cleanly with category ranks
  * so each of the 3 age categories crowns 1 Winner + 1 Runner-Up exclusively on Grand Finale points!
+ * Default order keeps couples strictly serial-number-wise (a.srNo - b.srNo) inside each category.
  */
-export function getExclusiveFinaleCategoryRows(state: EventState): FinaleCategoryRow[] {
+export function getExclusiveFinaleCategoryRows(
+  state: EventState,
+  sortByScore = false
+): FinaleCategoryRow[] {
   const board = state.audienceBoard || [];
   const finalists = board.filter((row) => row.isTop10Finalist);
   const result: FinaleCategoryRow[] = [];
 
   for (const grp of AGE_GROUPS) {
-    const grpRows = finalists
+    const scoredSorted = finalists
       .filter((f) => f.ageGroupIndex === grp.id)
       .sort((a, b) => b.finaleTotal - a.finaleTotal || a.srNo - b.srNo);
 
     let rank = 0;
     let prevScore: number | null = null;
-    grpRows.forEach((row) => {
+    const rankedRows: FinaleCategoryRow[] = scoredSorted.map((row, idx) => {
       if (!row.hasAnyFinaleSubmitted) {
-        result.push({ ...row, categoryRank: 0, awardLabel: null });
-        return;
+        return { ...row, categoryRank: 0, awardLabel: null };
       }
       if (prevScore === null || row.finaleTotal < prevScore) {
-        rank += 1;
+        rank = idx + 1;
         prevScore = row.finaleTotal;
       }
       const awardLabel = rank === 1 ? 'WINNER' : rank === 2 ? 'RUNNER-UP' : null;
-      result.push({ ...row, categoryRank: rank, awardLabel });
+      return { ...row, categoryRank: rank, awardLabel };
     });
+
+    if (!sortByScore) {
+      rankedRows.sort((a, b) => a.srNo - b.srNo);
+    }
+    result.push(...rankedRows);
   }
 
   return result;

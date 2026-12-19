@@ -17,6 +17,7 @@ import {
   checkRoundUnlockGate,
   formatMMSS,
   getEligibleCouplesForRound,
+  getFinaleCoupleDisplayName,
   isRoundEnabled,
 } from '../lib/scoring';
 import { GkQuizStage } from './GkQuizStage';
@@ -240,7 +241,7 @@ export const StageHub: React.FC<StageHubProps> = ({
               >
                 {top10Couples.map((c) => (
                   <option key={c.srNo} value={c.srNo}>
-                    Couple #{c.srNo} {c.name ? `— ${c.name}` : ''}
+                    Couple #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
                   </option>
                 ))}
               </select>
@@ -361,7 +362,7 @@ export const StageHub: React.FC<StageHubProps> = ({
               >
                 {top10Couples.map((c) => (
                   <option key={c.srNo} value={c.srNo}>
-                    Couple #{c.srNo} {c.name ? `— ${c.name}` : ''}
+                    Couple #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
                   </option>
                 ))}
               </select>
@@ -371,7 +372,7 @@ export const StageHub: React.FC<StageHubProps> = ({
           <div className="max-w-xl mx-auto rounded-3xl p-7 bg-[#051142] border-2 border-amber-400/60 space-y-5 shadow-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase">
               <Timer className="w-4 h-4" />
-              1.5-Minute Countdown • Couple #{danceCoupleNo}
+              1.5-Minute Countdown • #{danceCoupleNo} {getFinaleCoupleDisplayName(danceCoupleNo, state.couples.find((c) => c.srNo === danceCoupleNo)?.name)}
             </div>
 
             <div

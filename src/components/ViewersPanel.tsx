@@ -22,8 +22,24 @@ import {
 import {
   getCoupleBatchStyle,
   getExclusiveFinaleCategoryRows,
+  getFinaleCoupleDisplayName,
   getPrimaryTableRows,
 } from '../lib/scoring';
+
+const PRIMARY_QUALIFIED_FADE_STYLE: React.CSSProperties = {
+  background:
+    'linear-gradient(90deg, rgba(204, 255, 0, 0.34) 0%, rgba(163, 230, 53, 0.16) 46%, rgba(37, 99, 235, 0.24) 82%, rgba(4, 13, 50, 0.92) 100%)',
+};
+
+const FINALE_WINNER_GOLD_FADE_STYLE: React.CSSProperties = {
+  background:
+    'linear-gradient(90deg, rgba(250, 204, 21, 0.34) 0%, rgba(234, 179, 8, 0.16) 52%, rgba(4, 13, 50, 0.92) 100%)',
+};
+
+const FINALE_RUNNER_SILVER_FADE_STYLE: React.CSSProperties = {
+  background:
+    'linear-gradient(90deg, rgba(226, 232, 240, 0.30) 0%, rgba(148, 163, 184, 0.15) 52%, rgba(4, 13, 50, 0.92) 100%)',
+};
 
 interface ViewersPanelProps {
   state: EventState;
@@ -31,6 +47,7 @@ interface ViewersPanelProps {
 
 export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
   const [sortByPoints, setSortByPoints] = useState(false);
+  const [finaleSortByPoints, setFinaleSortByPoints] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [ageGroupFilter, setAgeGroupFilter] = useState<0 | 1 | 2 | 3>(0);
 
@@ -48,7 +65,10 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
   );
 
   const primaryRows = useMemo(() => getPrimaryTableRows(state), [state]);
-  const finaleRows = useMemo(() => getExclusiveFinaleCategoryRows(state), [state]);
+  const finaleRows = useMemo(
+    () => getExclusiveFinaleCategoryRows(state, finaleSortByPoints),
+    [state, finaleSortByPoints]
+  );
 
   const liveRounds = activeRounds.filter((r) => state.roundStatuses[r.id] === 'live');
   const upcomingRounds = activeRounds.filter((r) => state.roundStatuses[r.id] === 'upcoming');
@@ -493,11 +513,20 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                 {filteredPrimaryRows.map((row) => {
                   const batch = getCoupleBatchStyle(row.srNo);
                   const fmtRound = (val: number | null) => (val === null ? '—' : val);
+                  const isQualified =
+                    hasAnyPrimaryScores &&
+                    row.isTop10Finalist &&
+                    (state.top10Locked || row.hasAnyPrimarySubmitted);
 
                   return (
                     <tr
                       key={row.srNo}
-                      className={`hover:bg-white/[0.04] bg-[#040D32]/85 ${batch.rowAccentClass}`}
+                      style={isQualified ? PRIMARY_QUALIFIED_FADE_STYLE : undefined}
+                      className={
+                        isQualified
+                          ? 'border-l-4 border-l-[#CCFF00] shadow-[inset_0_1px_0_rgba(204,255,0,0.45),inset_0_-1px_0_rgba(59,130,246,0.35)] transition-colors'
+                          : `hover:bg-white/[0.04] bg-[#040D32]/85 ${batch.rowAccentClass}`
+                      }
                     >
                       <td className="py-2.5 px-3.5">
                         <span
@@ -507,17 +536,15 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                         </span>
                       </td>
                       <td className="py-2.5 px-3.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-white">
                             {row.name || `Couple Serial #${row.srNo}`}
                           </span>
-                          {hasAnyPrimaryScores &&
-                            (state.top10Locked || row.primaryTotal > 0) &&
-                            row.isTop10Finalist && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
-                                QUALIFIED TOP 10
-                              </span>
-                            )}
+                          {isQualified && (
+                            <span className="px-2 py-0.5 rounded bg-[#CCFF00]/25 border border-[#CCFF00]/80 text-[#E6FF66] text-[10px] font-extrabold tracking-wide shadow-[0_0_10px_rgba(204,255,0,0.25)]">
+                              QUALIFIED TOP 10
+                            </span>
+                          )}
                         </div>
                         {!state.hideRanksOnViewer && row.primaryRank > 0 && (
                           <div className="text-[11px] text-amber-300 font-semibold flex items-center gap-1">
@@ -537,9 +564,17 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                           )}
                         </td>
                       ))}
-                      <td className="py-2.5 px-4 text-right bg-black/45">
+                      <td
+                        className={`py-2.5 px-4 text-right ${
+                          isQualified ? 'bg-blue-950/20' : 'bg-black/45'
+                        }`}
+                      >
                         {row.hasAnyPrimarySubmitted ? (
-                          <span className="text-lg font-extrabold text-amber-300 tabular-nums">
+                          <span
+                            className={`text-lg font-extrabold tabular-nums ${
+                              isQualified ? 'text-[#E6FF66]' : 'text-amber-300'
+                            }`}
+                          >
                             {row.primaryTotal}
                           </span>
                         ) : (
@@ -557,10 +592,19 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:hidden">
             {filteredPrimaryRows.map((row) => {
               const batch = getCoupleBatchStyle(row.srNo);
+              const isQualified =
+                hasAnyPrimaryScores &&
+                row.isTop10Finalist &&
+                (state.top10Locked || row.hasAnyPrimarySubmitted);
               return (
                 <div
                   key={row.srNo}
-                  className={`rounded-2xl p-4 bg-[#05103B] border ${batch.cardBorderClass} ${batch.rowAccentClass} space-y-3 shadow-md`}
+                  style={isQualified ? PRIMARY_QUALIFIED_FADE_STYLE : undefined}
+                  className={`rounded-2xl p-4 border space-y-3 shadow-md ${
+                    isQualified
+                      ? 'border-[#CCFF00]/80 border-l-4 border-l-[#CCFF00] shadow-[0_0_16px_rgba(204,255,0,0.18)]'
+                      : `bg-[#05103B] ${batch.cardBorderClass} ${batch.rowAccentClass}`
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -581,20 +625,22 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                               <Award className="w-3 h-3" /> Rank #{row.primaryRank}
                             </span>
                           )}
-                          {hasAnyPrimaryScores &&
-                            (state.top10Locked || row.primaryTotal > 0) &&
-                            row.isTop10Finalist && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-extrabold">
-                                TOP 10
-                              </span>
-                            )}
+                          {isQualified && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#CCFF00]/25 border border-[#CCFF00]/80 text-[#E6FF66] text-[9px] font-extrabold">
+                              QUALIFIED TOP 10
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
-                    <div className="text-right shrink-0 bg-black/40 px-2.5 py-1.5 rounded-xl border border-amber-400/20">
+                    <div className="text-right shrink-0 bg-black/35 px-2.5 py-1.5 rounded-xl border border-amber-400/20">
                       <div className="text-[9px] uppercase font-bold text-slate-400">Primary</div>
                       {row.hasAnyPrimarySubmitted ? (
-                        <div className="text-lg font-extrabold text-amber-300 tabular-nums leading-tight">
+                        <div
+                          className={`text-lg font-extrabold tabular-nums leading-tight ${
+                            isQualified ? 'text-[#E6FF66]' : 'text-amber-300'
+                          }`}
+                        >
                           {row.primaryTotal}
                         </div>
                       ) : (
@@ -641,9 +687,21 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                 Top 10 Finalists Only (3 Category Winners &amp; 3 Runners-Up)
               </h2>
               <p className="text-xs text-slate-300">
-                Clean Finale slate — shows only the selected Top 10 qualifiers and Grand Finale round results.
+                Clean Finale slate — shows only the selected Top 10 qualifiers with their couple names in serial order. Gold = Winner, Silver = Runner-Up.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setFinaleSortByPoints((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition self-start sm:self-center shrink-0 ${
+                finaleSortByPoints
+                  ? 'bg-amber-400/20 border-amber-400 text-amber-200'
+                  : 'bg-gala-950 border-slate-600/60 text-slate-200'
+              }`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              {finaleSortByPoints ? 'Sorted by Finale Score' : 'Order: Serial No.'}
+            </button>
           </div>
 
           <div className="space-y-5">
@@ -696,10 +754,24 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                         {catRows.map((row) => {
                           const batch = getCoupleBatchStyle(row.srNo);
                           const fmtF = (v: number | null) => (v === null ? '—' : v);
+                          const isWinner = row.awardLabel === 'WINNER';
+                          const isRunner = row.awardLabel === 'RUNNER-UP';
+                          const rowStyle = isWinner
+                            ? FINALE_WINNER_GOLD_FADE_STYLE
+                            : isRunner
+                            ? FINALE_RUNNER_SILVER_FADE_STYLE
+                            : undefined;
                           return (
                             <tr
                               key={row.srNo}
-                              className={`bg-[#040D32]/90 ${batch.rowAccentClass}`}
+                              style={rowStyle}
+                              className={
+                                isWinner
+                                  ? 'border-l-4 border-l-amber-400 shadow-[inset_0_1px_0_rgba(250,204,21,0.45),inset_0_-1px_0_rgba(250,204,21,0.25)] transition-colors'
+                                  : isRunner
+                                  ? 'border-l-4 border-l-slate-300 shadow-[inset_0_1px_0_rgba(226,232,240,0.4),inset_0_-1px_0_rgba(148,163,184,0.25)] transition-colors'
+                                  : `bg-[#040D32]/90 ${batch.rowAccentClass}`
+                              }
                             >
                               <td className="py-2.5 px-3">
                                 <span
@@ -711,15 +783,15 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                               <td className="py-2.5 px-3">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-bold text-white">
-                                    {row.name || `Couple Serial #${row.srNo}`}
+                                    {getFinaleCoupleDisplayName(row.srNo, row.name)}
                                   </span>
-                                  {row.awardLabel === 'WINNER' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">
+                                  {isWinner && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow">
                                       <Trophy className="w-3 h-3" /> WINNER
                                     </span>
                                   )}
-                                  {row.awardLabel === 'RUNNER-UP' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-950 text-[10px] font-extrabold">
+                                  {isRunner && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-950 text-[10px] font-extrabold shadow">
                                       <Award className="w-3 h-3" /> RUNNER-UP
                                     </span>
                                   )}
@@ -737,9 +809,21 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                                   )}
                                 </td>
                               ))}
-                              <td className="py-2.5 px-4 text-right bg-black/45">
+                              <td
+                                className={`py-2.5 px-4 text-right ${
+                                  isWinner || isRunner ? 'bg-black/20' : 'bg-black/45'
+                                }`}
+                              >
                                 {row.hasAnyFinaleSubmitted ? (
-                                  <span className="text-lg font-extrabold text-amber-300 tabular-nums">
+                                  <span
+                                    className={`text-lg font-extrabold tabular-nums ${
+                                      isWinner
+                                        ? 'text-amber-300'
+                                        : isRunner
+                                        ? 'text-slate-100'
+                                        : 'text-amber-300'
+                                    }`}
+                                  >
                                     {row.finaleTotal}
                                   </span>
                                 ) : (

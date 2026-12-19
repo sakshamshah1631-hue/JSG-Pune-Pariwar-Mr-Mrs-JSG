@@ -304,3 +304,29 @@ export const AGE_GROUPS = [
     max: 22,
   },
 ];
+
+// Official Couple Roster (Sr.No. #1–#22) revealed automatically after Primary rounds in the Grand Finale
+export const OFFICIAL_COUPLE_NAMES: Record<number, string> = {
+  1: 'Rajat Kumat & Surekha Kumat',
+  2: 'Shreyas Shah & Monika Shah',
+  3: 'Ketan Jain & Mitisha Jain',
+  4: 'Pratik Dilip Shah & Kajal Pratik Shah',
+  5: 'Suraj Bharat Shah & Tejaswini Shah',
+  6: 'Pratik Devendra Mehta & Bhakti Pratik Mehta',
+  7: 'Amit Jain & Sapna Jain',
+  8: 'Sachin Khivansara & Shital Khivansara',
+  9: 'Sagar Dilip Mehta & Swati Sagar Mehta',
+  10: 'Tanmay Ajit Shah & Sushmita Shah',
+  11: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
+  12: 'Arun Rathod & Ashika Rathod',
+  13: 'Rahul Kataria & Alpana Kataria',
+  14: 'Sanjay Oswal & Amruta Oswal',
+  15: 'Bipin Bora & Smita Bora',
+  16: 'Abhay Gandhi & Poornima Gandhi',
+  17: 'Pradeep Mehta & Priti Mehta',
+  18: 'Sachin Shah & Reshma Sachin Shah',
+  19: 'Mahesh R. Shah & Kanchan M. Shah',
+  20: 'Shewantilal Oswal & Bharati Oswal',
+  21: 'Anup Shah & Swati Shah',
+  22: 'Suhas R. Shah & Sunila Suhas Shah',
+};

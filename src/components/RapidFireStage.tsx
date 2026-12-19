@@ -32,6 +32,7 @@ import { QUIZ_QUESTIONS, QuizQuestion } from '../data/quizQuestions';
 import {
   formatMMSS,
   getEligibleCouplesForRound,
+  getFinaleCoupleDisplayName,
 } from '../lib/scoring';
 import {
   apiFetchRapidFireLive,
@@ -836,7 +837,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             >
               {eligibleCouples.map((c) => (
                 <option key={c.srNo} value={c.srNo}>
-                  #{c.srNo} {c.name ? `— ${c.name}` : `(Couple #${c.srNo})`}
+                  #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
                 </option>
               ))}
             </select>
@@ -1237,11 +1238,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             <div>
               Couple <strong className="text-amber-300">#{selectedCoupleNo}</strong>
             </div>
-            {selectedCoupleObj?.name && (
-              <div className="text-[11px] text-slate-400 truncate max-w-[130px]">
-                {selectedCoupleObj.name}
-              </div>
-            )}
+            <div className="text-[11px] text-slate-300 truncate max-w-[165px]">
+              {getFinaleCoupleDisplayName(selectedCoupleNo, selectedCoupleObj?.name)}
+            </div>
           </div>
         </div>
 

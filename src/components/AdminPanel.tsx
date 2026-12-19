@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { EventState, JudgeId, QuizTurnRecord, RoundId, ScoreField } from '../types/event';
-import { AGE_GROUPS, JUDGES, ROUNDS, getActiveOrderedRounds } from '../data/eventConfig';
+import { AGE_GROUPS, JUDGES, OFFICIAL_COUPLE_NAMES, ROUNDS, getActiveOrderedRounds } from '../data/eventConfig';
 import {
   ALWAYS_OPEN_ROUNDS,
   checkRoundUnlockGate,
@@ -32,6 +32,7 @@ import {
   getEffectiveTop10CoupleNos,
   getEligibleCouplesForRound,
   getEntry,
+  getFinaleCoupleDisplayName,
   getPrimaryTableRows,
   getSubmittedRoundScore,
   isRoundEnabled,
@@ -672,7 +673,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {AGE_GROUPS.map((grp) => {
                   const grpToppers = primaryRows
                     .filter((r) => r.ageGroupIndex === grp.id && top10Set.has(r.srNo))
-                    .sort((a, b) => b.primaryTotal - a.primaryTotal || a.srNo - b.srNo);
+                    .sort((a, b) => a.srNo - b.srNo);
                   return (
                     <div key={grp.id} className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-bold text-slate-300 w-28">
@@ -684,8 +685,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span
                             key={r.srNo}
                             className={`px-2 py-0.5 rounded border text-xs font-bold ${batch.pillClass}`}
+                            title={getFinaleCoupleDisplayName(r.srNo, r.name)}
                           >
-                            #{r.srNo} ({r.primaryTotal})
+                            #{r.srNo} {getFinaleCoupleDisplayName(r.srNo, r.name)} ({r.primaryTotal})
                           </span>
                         );
                       })}
@@ -904,8 +906,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 });
                               }
                             }}
-                            placeholder={`Couple #${c.srNo}`}
-                            className="px-2 py-1 rounded bg-[#02071A] border border-slate-700 text-xs text-white w-36"
+                            placeholder={OFFICIAL_COUPLE_NAMES[c.srNo] || `Couple #${c.srNo}`}
+                            className="px-2 py-1 rounded bg-[#02071A] border border-slate-700 text-xs text-white w-48"
                           />
                         </td>
                         {JUDGES.map((j) => {

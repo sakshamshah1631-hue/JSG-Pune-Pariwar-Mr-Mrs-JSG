@@ -23,6 +23,7 @@ import {
   getCoupleBatchStyle,
   getEligibleCouplesForRound,
   getEntry,
+  getFinaleCoupleDisplayName,
   getSubmittedRoundScore,
   isRoundUnlockedOverride,
 } from '../lib/scoring';
@@ -139,10 +140,14 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
       if (statusFilter === 'pending' && entry.isSubmitted) return false;
       if (statusFilter === 'submitted' && !entry.isSubmitted) return false;
       if (!q) return true;
+      const displayName =
+        roundMeta.stage === 'finale'
+          ? getFinaleCoupleDisplayName(c.srNo, c.name)
+          : c.name || '';
       return (
         String(c.srNo) === q ||
         String(c.srNo).includes(q) ||
-        (c.name || '').toLowerCase().includes(q)
+        displayName.toLowerCase().includes(q)
       );
     });
   }, [eligibleCouples, state, judgeId, roundMeta.id, ageGroupFilter, statusFilter, searchQuery]);
@@ -514,7 +519,9 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                       </span>
                       <div>
                         <div className="font-bold text-white text-sm sm:text-base">
-                          {couple.name || `Couple Serial #${couple.srNo}`}
+                          {roundMeta.stage === 'finale'
+                            ? getFinaleCoupleDisplayName(couple.srNo, couple.name)
+                            : couple.name || `Couple Serial #${couple.srNo}`}
                         </div>
                         <div className="text-[11px] flex items-center gap-1.5">
                           {entry.isEditing ? (
