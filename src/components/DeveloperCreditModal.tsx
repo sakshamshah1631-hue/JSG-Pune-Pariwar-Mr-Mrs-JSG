@@ -40,7 +40,7 @@ export const DeveloperCreditModal: React.FC<DeveloperCreditModalProps> = ({ onCl
             Website developed by Aevoratech.
           </p>
           <p className="text-sm font-bold text-white">
-            Made by Saksham Sujesh Shah.
+            Made by Saksham Sujas Shah.
           </p>
         </div>
 

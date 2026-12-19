@@ -299,7 +299,7 @@ export const App: React.FC = () => {
           </div>
           <div className="pt-1.5 border-t border-white/10 max-w-md mx-auto space-y-0.5">
             <div className="text-xs sm:text-sm font-extrabold text-white tracking-wide">
-              Made by Saksham Sujesh Shah
+              Made by Saksham Sujas Shah
             </div>
             <div className="text-xs sm:text-sm font-bold text-amber-200 tabular-nums">
               Contact:{' '}
