@@ -364,10 +364,15 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     if (roundPhase === 'idle' && !answeredCurrent) {
       const curr = QUIZ_QUESTIONS[currentQuestionIdx];
       if (!curr || usedSet.has(curr.id)) {
-        if (firstUnusedIdx >= 0) setCurrentQuestionIdx(firstUnusedIdx);
+        const unused = QUIZ_QUESTIONS.map((q, idx) => ({ q, idx })).filter(
+          ({ q }) => !usedSet.has(q.id)
+        );
+        if (unused.length > 0) {
+          setCurrentQuestionIdx(unused[Math.floor(Math.random() * unused.length)].idx);
+        }
       }
     }
-  }, [usedSet, firstUnusedIdx, currentQuestionIdx, roundPhase, answeredCurrent]);
+  }, [usedSet, currentQuestionIdx, roundPhase, answeredCurrent]);
 
   useEffect(() => {
     if (!eligibleCouples.some((c) => c.srNo === selectedCoupleNo) && eligibleCouples[0]) {
