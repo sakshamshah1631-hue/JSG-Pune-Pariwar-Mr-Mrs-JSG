@@ -70,8 +70,8 @@ export const CRITERIA_LIST: CriterionMeta[] = [
   { key: 'style', label: 'Style', min: 0, max: 100, step: 10, roundId: 'rampWalk' },
   { key: 'walk', label: 'Walk', min: 0, max: 100, step: 10, roundId: 'rampWalk' },
   { key: 'dressing', label: 'Dressing', min: 0, max: 100, step: 10, roundId: 'rampWalk' },
-  { key: 'confidence', label: 'Confidence', min: 0, max: 50, step: 10, roundId: 'introduction' },
-  { key: 'intro', label: 'Introduction', min: 0, max: 100, step: 10, roundId: 'introduction' },
+  { key: 'confidence', label: 'Confidence', min: 0, max: 150, step: 10, roundId: 'introduction' },
+  { key: 'intro', label: 'Introduction', min: 0, max: 150, step: 10, roundId: 'introduction' },
   { key: 'gkQuiz', label: 'GK + Logic Quiz', min: 0, max: 200, step: 10, roundId: 'gkQuiz' },
   { key: 'talent', label: 'Hunar / Talent', min: 0, max: 200, step: 10, roundId: 'hunarTalent' },
   { key: 'games', label: 'Couple Games', min: 0, max: 100, step: 10, roundId: 'coupleGames' },
@@ -140,9 +140,9 @@ export const ROUNDS: RoundMeta[] = [
     orderIndex: 2,
     name: 'Round 2: Introduction',
     shortName: 'Introduction',
-    maxPerJudge: 150,
-    maxCombined: 450,
-    description: 'Confidence (50) and Intro (100) — strictly in multiples of 10.',
+    maxPerJudge: 300,
+    maxCombined: 900,
+    description: 'Confidence (150) and Intro (150) — 300 per judge (900 total) in multiples of 10.',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'introduction'),
   },
   {
@@ -268,8 +268,8 @@ export const EVENT_LEADERSHIP = {
   ],
 };
 
-export const PRIMARY_MAX_PER_JUDGE = 950;
-export const PRIMARY_MAX_COMBINED = 2850;
+export const PRIMARY_MAX_PER_JUDGE = 1100;
+export const PRIMARY_MAX_COMBINED = 3300;
 export const DEFAULT_COUPLE_COUNT = 22;
 
 export const AGE_GROUPS = [

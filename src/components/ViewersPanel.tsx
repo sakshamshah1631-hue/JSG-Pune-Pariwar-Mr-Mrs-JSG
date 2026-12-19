@@ -17,7 +17,6 @@ import { EventState } from '../types/event';
 import {
   AGE_GROUPS,
   EVENT_LEADERSHIP,
-  PRIMARY_MAX_COMBINED,
   getActiveOrderedRounds,
 } from '../data/eventConfig';
 import {
@@ -54,6 +53,14 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
   const liveRounds = activeRounds.filter((r) => state.roundStatuses[r.id] === 'live');
   const upcomingRounds = activeRounds.filter((r) => state.roundStatuses[r.id] === 'upcoming');
   const hasAnyPrimaryScores = primaryRows.some((r) => r.hasAnyPrimarySubmitted);
+  const primaryMaxTotal = useMemo(
+    () => primaryRounds.reduce((sum, r) => sum + r.maxCombined, 0),
+    [primaryRounds]
+  );
+  const finaleMaxTotal = useMemo(
+    () => finaleRounds.reduce((sum, r) => sum + r.maxCombined, 0),
+    [finaleRounds]
+  );
 
   const filteredPrimaryRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -264,8 +271,13 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               )}
             </p>
           </div>
-          <div className="text-xs font-semibold text-amber-300">
-            Primary Max: {PRIMARY_MAX_COMBINED.toLocaleString()} pts
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span className="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-300">
+              Primary Max: {primaryMaxTotal.toLocaleString()} pts
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+              Grand Finale Max: {finaleMaxTotal.toLocaleString()} pts
+            </span>
           </div>
         </div>
 
@@ -307,7 +319,12 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                       </span>
                     )}
                   </div>
-                  <div className="font-bold text-xs sm:text-sm text-white">{round.shortName}</div>
+                  <div className="font-bold text-xs sm:text-sm text-white flex items-center justify-between gap-1">
+                    <span>{round.shortName}</span>
+                    <span className="text-[10px] font-extrabold text-amber-300 tabular-nums shrink-0">
+                      Max {round.maxCombined.toLocaleString()}
+                    </span>
+                  </div>
                   <div className="text-[10px] text-slate-300 leading-snug">{round.description}</div>
                 </div>
               );
@@ -364,7 +381,12 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                       </span>
                     )}
                   </div>
-                  <div className="font-bold text-xs sm:text-sm text-white">{round.shortName}</div>
+                  <div className="font-bold text-xs sm:text-sm text-white flex items-center justify-between gap-1">
+                    <span>{round.shortName}</span>
+                    <span className="text-[10px] font-extrabold text-amber-300 tabular-nums shrink-0">
+                      Max {round.maxCombined.toLocaleString()}
+                    </span>
+                  </div>
                   <div className="text-[10px] text-slate-300 leading-snug">{round.description}</div>
                 </div>
               );
@@ -453,10 +475,18 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                   <th className="py-3 px-3.5">Participant / Couple</th>
                   {primaryRounds.map((r) => (
                     <th key={r.id} className="py-3 px-2.5 text-center">
-                      {r.shortName}
+                      <div>{r.shortName}</div>
+                      <div className="text-[9px] font-semibold text-slate-400">
+                        Max {r.maxCombined}
+                      </div>
                     </th>
                   ))}
-                  <th className="py-3 px-4 text-right bg-black/55 text-white">Primary Points</th>
+                  <th className="py-3 px-4 text-right bg-black/55 text-white">
+                    <div>Primary Points</div>
+                    <div className="text-[9px] font-semibold text-amber-300">
+                      Max {primaryMaxTotal.toLocaleString()}
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-sm">
@@ -648,11 +678,17 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                           <th className="py-2.5 px-3">Finalist Couple</th>
                           {finaleRounds.map((r) => (
                             <th key={r.id} className="py-2.5 px-2.5 text-center">
-                              {r.shortName}
+                              <div>{r.shortName}</div>
+                              <div className="text-[9px] font-semibold text-slate-400">
+                                Max {r.maxCombined.toLocaleString()}
+                              </div>
                             </th>
                           ))}
                           <th className="py-2.5 px-4 text-right bg-black/55 text-white">
-                            Finale Score
+                            <div>Finale Score</div>
+                            <div className="text-[9px] font-semibold text-emerald-300">
+                              Max {finaleMaxTotal.toLocaleString()}
+                            </div>
                           </th>
                         </tr>
                       </thead>
