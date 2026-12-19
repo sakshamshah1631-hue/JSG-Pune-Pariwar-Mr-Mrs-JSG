@@ -30,7 +30,6 @@ import {
 } from '../types/event';
 import { QUIZ_QUESTIONS, QuizQuestion } from '../data/quizQuestions';
 import {
-  checkRoundUnlockGate,
   formatMMSS,
   getEligibleCouplesForRound,
 } from '../lib/scoring';
@@ -76,7 +75,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     () => getEligibleCouplesForRound(state, 'rapidFire'),
     [state]
   );
-  const gate = useMemo(() => checkRoundUnlockGate(state, 'rapidFire'), [state]);
 
   const usedSet = useMemo(
     () => new Set<number>(state.usedQuizQuestionIds || []),
@@ -93,7 +91,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   );
   const [videoCorner, setVideoCorner] = useState<'right' | 'left'>('right');
   const [videoMuted, setVideoMuted] = useState<boolean>(false);
-  const [shuffleDraw, setShuffleDraw] = useState<boolean>(false);
 
   const [roundPhase, setRoundPhase] = useState<'idle' | 'active' | 'paused' | 'finished'>('idle');
   const [finishReason, setFinishReason] = useState<'max10' | 'time2min' | 'poolExhausted' | null>(
@@ -102,9 +99,13 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   const [turnRemainingMs, setTurnRemainingMs] = useState<number>(TOTAL_TURN_MS);
   const [qRemainingMs, setQRemainingMs] = useState<number>(PER_QUESTION_MS);
 
-  const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(() =>
-    firstUnusedIdx >= 0 ? firstUnusedIdx : 0
-  );
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(() => {
+    const unused = QUIZ_QUESTIONS.map((q, idx) => ({ q, idx })).filter(
+      ({ q }) => !usedSet.has(q.id)
+    );
+    if (unused.length === 0) return 0;
+    return unused[Math.floor(Math.random() * unused.length)].idx;
+  });
   const [answeredCurrent, setAnsweredCurrent] = useState<boolean>(false);
   const [selectedOptionIdx, setSelectedOptionIdx] = useState<number | null>(null);
   const [timedOutCurrent, setTimedOutCurrent] = useState<boolean>(false);
@@ -192,7 +193,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         timedOutCurrent,
         turnEntries,
         videoCorner,
-        shuffleDraw,
+        shuffleDraw: true,
         lastActionLabel: actionLabel,
         lastActionAtMs: Date.now(),
         ...overrides,
@@ -209,7 +210,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       timedOutCurrent,
       turnEntries,
       videoCorner,
-      shuffleDraw,
     ]
   );
 
@@ -247,7 +247,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       setTurnEntries(Array.isArray(incoming.turnEntries) ? incoming.turnEntries : []);
       entriesRef.current = Array.isArray(incoming.turnEntries) ? incoming.turnEntries : [];
       setVideoCorner(incoming.videoCorner);
-      setShuffleDraw(incoming.shuffleDraw);
 
       if (incoming.currentQuestionId) {
         const idx = QUIZ_QUESTIONS.findIndex((q) => q.id === incoming.currentQuestionId);
@@ -402,13 +401,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         ({ q }) => !skip.has(q.id)
       );
       if (candidates.length === 0) return -1;
-      if (shuffleDraw) {
-        return candidates[Math.floor(Math.random() * candidates.length)].idx;
-      }
-      const forward = candidates.find(({ idx }) => idx > currentQuestionIdx);
-      return (forward ?? candidates[0]).idx;
+      return candidates[Math.floor(Math.random() * candidates.length)].idx;
     },
-    [usedSet, currentQuestion, currentQuestionIdx, shuffleDraw]
+    [usedSet, currentQuestion]
   );
 
   // Dual Timers
@@ -767,32 +762,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     );
   };
 
-  const handleJumpToQuestion = async (idx: number) => {
-    const q = QUIZ_QUESTIONS[idx];
-    if (!q || usedSet.has(q.id)) return;
-    setCurrentQuestionIdx(idx);
-    setAnsweredCurrent(false);
-    answeredRef.current = false;
-    setSelectedOptionIdx(null);
-    setTimedOutCurrent(false);
-    setQRemainingMs(PER_QUESTION_MS);
-    qMsRef.current = PER_QUESTION_MS;
-    setShowBankModal(false);
-    if (roundPhase === 'active') {
-      await onConsumeQuestion(q.id);
-    }
-    await pushLiveMirror(
-      {
-        currentQuestionId: q.id,
-        answeredCurrent: false,
-        selectedOptionIdx: null,
-        timedOutCurrent: false,
-        qRemainingMs: PER_QUESTION_MS,
-      },
-      `Selected Question Q${q.id} from PPT Pool`
-    );
-  };
-
   const handlePostRapidScoreToJudges = async () => {
     setSyncError(null);
     const turnRecord: QuizTurnRecord = {
@@ -945,13 +914,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         >
           <MonitorSmartphone className="w-4 h-4 text-sky-300 shrink-0 animate-pulse" />
           <span>Synced Action: {mirrorNotice}</span>
-        </div>
-      )}
-
-      {!gate.allowed && (
-        <div className="rounded-xl px-4 py-2.5 bg-amber-950/60 border border-amber-400/55 text-xs text-amber-100 flex items-center gap-2">
-          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>Posting scores to judges awaits completion of {gate.blockingRoundName}.</span>
         </div>
       )}
 
@@ -1176,21 +1138,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 Reset Turn
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !shuffleDraw;
-                  setShuffleDraw(next);
-                  void pushLiveMirror({ shuffleDraw: next }, `Mode: ${next ? 'Random' : 'Sequential'}`);
-                }}
-                className={`px-2.5 py-2 rounded-xl border text-xs font-bold ${
-                  shuffleDraw
-                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                    : 'bg-[#081A5C] border-slate-600/60 text-white'
-                }`}
-              >
-                {shuffleDraw ? 'Random' : 'Sequential'}
-              </button>
+              <span className="px-2.5 py-2 rounded-xl border bg-sky-500/15 border-sky-400/45 text-sky-200 text-xs font-bold">
+                Always Open • Random Only
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1413,17 +1363,14 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               {filteredBank.map((q) => {
                 const isUsed = usedSet.has(q.id);
                 return (
-                  <button
+                  <div
                     key={q.id}
-                    type="button"
-                    disabled={isUsed}
-                    onClick={() => void handleJumpToQuestion(q.id - 1)}
-                    className={`w-full text-left p-3 rounded-xl border transition ${
+                    className={`w-full text-left p-3 rounded-xl border ${
                       isUsed
-                        ? 'bg-slate-900/50 border-slate-800 opacity-50 cursor-not-allowed'
+                        ? 'bg-slate-900/50 border-slate-800 opacity-55'
                         : currentQuestion?.id === q.id
                         ? 'bg-amber-400/20 border-amber-400'
-                        : 'bg-[#040D32] border-white/10 hover:border-amber-400/45'
+                        : 'bg-[#040D32] border-white/10'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[11px] mb-1">
@@ -1442,7 +1389,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                     <div className="hindi-question text-xs text-amber-200/90 mt-0.5">
                       {q.questionHi}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>

@@ -25,6 +25,7 @@ import {
 import { EventState, JudgeId, QuizTurnRecord, RoundId, ScoreField } from '../types/event';
 import { AGE_GROUPS, JUDGES, ROUNDS, getActiveOrderedRounds } from '../data/eventConfig';
 import {
+  ALWAYS_OPEN_ROUNDS,
   checkRoundUnlockGate,
   getCoupleBatchStyle,
   getDraftRoundScore,
@@ -46,12 +47,14 @@ interface AdminPanelProps {
     payload: Record<string, unknown>
   ) => Promise<{ ok: boolean; error?: string }>;
   onConsumeQuestion: (questionId: number) => Promise<void>;
+  onConsumeGkPair: (pairNo: number) => Promise<void>;
   onPostStageScore: (payload: {
     roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
     coupleNo: number;
     perJudgeScore: number;
     turnRecord?: QuizTurnRecord;
     addUsedQuestionIds?: number[];
+    addUsedGkPairNos?: number[];
   }) => Promise<{ ok: boolean; error?: string }>;
   onLockAdmin: () => void;
 }
@@ -60,6 +63,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   state,
   onAdminAction,
   onConsumeQuestion,
+  onConsumeGkPair,
   onPostStageScore,
   onLockAdmin,
 }) => {
@@ -78,6 +82,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     values: Partial<Record<ScoreField, number>>;
   } | null>(null);
   const [confirmResetPool, setConfirmResetPool] = useState(false);
+  const [confirmResetGkPool, setConfirmResetGkPool] = useState(false);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const roundMeta = activeRounds.find((r) => r.id === inspectRoundId) ?? activeRounds[0];
@@ -231,6 +236,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <StageHub
           state={state}
           onConsumeQuestion={onConsumeQuestion}
+          onConsumeGkPair={onConsumeGkPair}
+          onResetGkPool={async () => {
+            await onAdminAction('reset-gk-pool', {});
+            notify('GK + Logic Question Pool cleared (0 / 26 Asked).');
+          }}
           onPostStageScore={onPostStageScore}
         />
       ) : (
@@ -420,59 +430,65 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       )}
                     </div>
 
-                    {/* Exclusive Rights: Enable/Disable + Unlock Round */}
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await onAdminAction('round-enable', {
-                            roundId: r.id,
-                            enabled: !enabled,
-                          });
-                          notify(`${r.shortName} ${!enabled ? 'ENABLED' : 'DISABLED'}.`);
-                        }}
-                        className={`flex-1 inline-flex items-center justify-center gap-1 py-1 px-1.5 rounded text-[10px] font-extrabold border ${
-                          enabled
-                            ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500 hover:text-slate-950'
-                            : 'bg-red-950/70 border-red-400/50 text-red-200 hover:bg-emerald-500 hover:text-slate-950'
-                        }`}
-                      >
-                        <Power className="w-3 h-3" />
-                        {enabled ? 'Enabled' : 'Disabled'}
-                      </button>
+                    {/* Exclusive Rights: Enable/Disable + Unlock Round (GK & Rapid Fire Always Open!) */}
+                    {ALWAYS_OPEN_ROUNDS.includes(r.id) ? (
+                      <div className="py-1 px-2 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 text-[10px] font-extrabold text-center">
+                        Always Open • Universal Time
+                      </div>
+                    ) : (
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await onAdminAction('round-enable', {
+                              roundId: r.id,
+                              enabled: !enabled,
+                            });
+                            notify(`${r.shortName} ${!enabled ? 'ENABLED' : 'DISABLED'}.`);
+                          }}
+                          className={`flex-1 inline-flex items-center justify-center gap-1 py-1 px-1.5 rounded text-[10px] font-extrabold border ${
+                            enabled
+                              ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500 hover:text-slate-950'
+                              : 'bg-red-950/70 border-red-400/50 text-red-200 hover:bg-emerald-500 hover:text-slate-950'
+                          }`}
+                        >
+                          <Power className="w-3 h-3" />
+                          {enabled ? 'Enabled' : 'Disabled'}
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={!enabled || state.allRoundsUnlocked}
-                        onClick={async () => {
-                          await onAdminAction('round-unlock', {
-                            roundId: r.id,
-                            unlocked: !isExplicitUnlocked,
-                          });
-                          notify(
-                            !isExplicitUnlocked
-                              ? `${r.shortName} UNLOCKED (Bypassed unsubmitted-data gate).`
-                              : `${r.shortName} restored to strict submission lock.`
-                          );
-                        }}
-                        className={`flex-1 inline-flex items-center justify-center gap-1 py-1 px-1.5 rounded text-[10px] font-extrabold border disabled:opacity-60 ${
-                          effectiveUnlocked
-                            ? 'bg-cyan-400 text-slate-950 border-cyan-200'
-                            : 'bg-[#081A5C] border-cyan-400/45 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950'
-                        }`}
-                      >
-                        {effectiveUnlocked ? (
-                          <Unlock className="w-3 h-3" />
-                        ) : (
-                          <Lock className="w-3 h-3" />
-                        )}
-                        {state.allRoundsUnlocked
-                          ? 'Unlocked'
-                          : isExplicitUnlocked
-                          ? 'Unlocked'
-                          : 'Unlock'}
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          disabled={!enabled || state.allRoundsUnlocked}
+                          onClick={async () => {
+                            await onAdminAction('round-unlock', {
+                              roundId: r.id,
+                              unlocked: !isExplicitUnlocked,
+                            });
+                            notify(
+                              !isExplicitUnlocked
+                                ? `${r.shortName} UNLOCKED (Bypassed unsubmitted-data gate).`
+                                : `${r.shortName} restored to strict submission lock.`
+                            );
+                          }}
+                          className={`flex-1 inline-flex items-center justify-center gap-1 py-1 px-1.5 rounded text-[10px] font-extrabold border disabled:opacity-60 ${
+                            effectiveUnlocked
+                              ? 'bg-cyan-400 text-slate-950 border-cyan-200'
+                              : 'bg-[#081A5C] border-cyan-400/45 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950'
+                          }`}
+                        >
+                          {effectiveUnlocked ? (
+                            <Unlock className="w-3 h-3" />
+                          ) : (
+                            <Lock className="w-3 h-3" />
+                          )}
+                          {state.allRoundsUnlocked
+                            ? 'Unlocked'
+                            : isExplicitUnlocked
+                            ? 'Unlocked'
+                            : 'Unlock'}
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex gap-1">
                       <button
@@ -536,13 +552,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </section>
 
-          {/* Exclusive Rapid Fire Pool Reset & Category-Balanced Top 10 (3 + 4 + 3) */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="gala-surface rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/40">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-white flex items-center gap-2 text-base">
+          {/* Exclusive GK + Logic Pool Reset, Rapid Fire Pool Reset & Category-Balanced Top 10 */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="gala-surface rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/50">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-white flex items-center gap-2 text-sm sm:text-base">
                   <RefreshCw className="w-4 h-4 text-amber-400" />
-                  Rapid Fire Question Pool (Exclusive Control)
+                  GK + Logic Pool
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#040B27] border border-white/15 text-xs font-bold text-amber-300">
+                  {(state.usedGkPairNos || []).length} / 26 Asked
+                </span>
+              </div>
+              <p className="text-xs text-slate-300">
+                Purely random &amp; zero-repeat across tabs/reloads until you click <strong>Reset the Pool</strong>.
+              </p>
+              {!confirmResetGkPool ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetGkPool(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Reset GK Pool ({(state.usedGkPairNos || []).length} Asked)
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onAdminAction('reset-gk-pool', {});
+                      setConfirmResetGkPool(false);
+                      notify('GK + Logic Question Pool cleared (0 / 26 Asked).');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs"
+                  >
+                    Confirm Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetGkPool(false)}
+                    className="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="gala-surface rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/40">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-white flex items-center gap-2 text-sm sm:text-base">
+                  <RefreshCw className="w-4 h-4 text-amber-400" />
+                  Rapid Fire Pool
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#040B27] border border-white/15 text-xs font-bold text-amber-300">
                   {state.usedQuizQuestionIds.length} / 120 Asked

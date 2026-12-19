@@ -1,14 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Award,
-  BookOpen,
   CheckCircle2,
   Flame,
   Music,
   Pause,
   Play,
-  Plus,
   RotateCcw,
   Save,
   Sparkles,
@@ -22,17 +19,21 @@ import {
   getEligibleCouplesForRound,
   isRoundEnabled,
 } from '../lib/scoring';
+import { GkQuizStage } from './GkQuizStage';
 import { RapidFireStage } from './RapidFireStage';
 
 interface StageHubProps {
   state: EventState;
   onConsumeQuestion: (questionId: number) => Promise<void>;
+  onConsumeGkPair: (pairNo: number) => Promise<void>;
+  onResetGkPool: () => Promise<void>;
   onPostStageScore: (payload: {
     roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
     coupleNo: number;
     perJudgeScore: number;
     turnRecord?: QuizTurnRecord;
     addUsedQuestionIds?: number[];
+    addUsedGkPairNos?: number[];
   }) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -43,6 +44,8 @@ const DANCE_DURATION_MS = 90_000;
 export const StageHub: React.FC<StageHubProps> = ({
   state,
   onConsumeQuestion,
+  onConsumeGkPair,
+  onResetGkPool,
   onPostStageScore,
 }) => {
   const defaultTab: StageTab = (() => {
@@ -86,11 +89,6 @@ export const StageHub: React.FC<StageHubProps> = ({
   danceMsRef.current = danceMs;
   const danceTickRef = useRef<number | null>(null);
 
-  // GK Quiz Ready Slot quick score helper
-  const [gkCoupleNo, setGkCoupleNo] = useState<number>(state.couples[0]?.srNo ?? 1);
-  const [gkPoints, setGkPoints] = useState<number>(0);
-  const [gkMsg, setGkMsg] = useState<string | null>(null);
-
   useEffect(() => {
     if (!top10Couples.some((c) => c.srNo === matchCoupleNo) && top10Couples[0]) {
       setMatchCoupleNo(top10Couples[0].srNo);
@@ -120,7 +118,6 @@ export const StageHub: React.FC<StageHubProps> = ({
 
   const matchPerJudge = matchCorrect * 100 - matchWrong * 50;
   const matchGate = checkRoundUnlockGate(state, 'matchFollowing');
-  const gkGate = checkRoundUnlockGate(state, 'gkQuiz');
 
   const handleSubmitMatch = async () => {
     setMatchMsg(null);
@@ -154,24 +151,10 @@ export const StageHub: React.FC<StageHubProps> = ({
     );
   };
 
-  const handleSubmitGkQuick = async () => {
-    setGkMsg(null);
-    const res = await onPostStageScore({
-      roundId: 'gkQuiz',
-      coupleNo: gkCoupleNo,
-      perJudgeScore: gkPoints,
-    });
-    if (res.ok) {
-      setGkMsg(`Saved ${gkPoints} per judge for Couple #${gkCoupleNo} in Round 3: GK Quiz!`);
-    } else {
-      setGkMsg(res.error || 'Locked until previous couple rounds submit cleanly.');
-    }
-  };
-
   // STRICT Chronological Tab Sequence: Primary R3 -> GF1 -> GF2 -> Final Rapid Fire -> Surprise Element LAST
   const stageTabs = (
     [
-      { id: 'gkQuiz', label: 'Primary R3: GK Quiz', sub: 'GK Deck Slot (0–100)' },
+      { id: 'gkQuiz', label: 'Primary R3: GK + Logic', sub: '1-Min Heart Timer • +100/j' },
       { id: 'matchFollowing', label: 'GF1: Match Following', sub: '+100 / -50 Top 10' },
       { id: 'danceChance', label: 'GF2: Dance Pe Chance', sub: '1.5-Min Timer • 200 Max' },
       { id: 'rapidFire', label: 'Final: Rapid Fire (2-Min Sync)', sub: '2-Device Live Mirror + Video' },
@@ -215,76 +198,14 @@ export const StageHub: React.FC<StageHubProps> = ({
         ))}
       </div>
 
-      {/* PRIMARY ROUND 3: GK QUIZ */}
+      {/* PRIMARY ROUND 3: COMBINED GOLMAAL GK + LAJAWAAB LOGIC QUIZ (ALWAYS OPEN, RANDOM ONLY) */}
       {tab === 'gkQuiz' && (
-        <section className="gala-surface rounded-2xl p-6 space-y-5 border-2 border-sky-400/40">
-          <div className="border-b border-white/10 pb-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
-              Primary Selection Round 3 (Part of Per-Couple Entry Combo)
-            </div>
-            <h2 className="font-display text-2xl font-extrabold text-white flex items-center gap-2 mt-0.5">
-              <BookOpen className="w-6 h-6 text-sky-300" />
-              Round 3: GK Quiz — PPT Stage Slot Ready
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Ready for your GK PPT upload. Judges also score <strong>0–100</strong> (multiples of 10) per couple on their locked Judge Panels.
-            </p>
-          </div>
-
-          {!gkGate.allowed && (
-            <div className="rounded-xl p-3 bg-amber-950/60 border border-amber-400/50 text-xs text-amber-100">
-              Gate Status: Waiting for previous couple/round submissions.
-            </div>
-          )}
-
-          <div className="rounded-2xl p-4 bg-[#040D32] border border-sky-400/35 space-y-3">
-            <div className="text-sm font-bold text-white flex items-center gap-2">
-              <Award className="w-4 h-4 text-amber-400" />
-              Quick Couple GK Score Poster (10-Table • 0–100 per Judge)
-            </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Couple</label>
-                <select
-                  value={gkCoupleNo}
-                  onChange={(e) => setGkCoupleNo(Number(e.target.value))}
-                  className="px-3 py-2 rounded-lg bg-[#02071A] border border-sky-400/40 text-sm font-bold text-white"
-                >
-                  {state.couples.map((c) => (
-                    <option key={c.srNo} value={c.srNo}>
-                      #{c.srNo} {c.name ? `— ${c.name}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setGkPoints(v)}
-                    className={`px-3 py-2 rounded-lg text-xs font-extrabold border ${
-                      gkPoints === v
-                        ? 'bg-sky-400 text-slate-950 border-sky-200'
-                        : 'bg-[#02071A] text-slate-200 border-slate-700'
-                    }`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleSubmitGkQuick()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"
-              >
-                <Plus className="w-4 h-4" />
-                Submit {gkPoints} to 3 Judges
-              </button>
-            </div>
-            {gkMsg && <div className="text-xs font-semibold text-amber-300">{gkMsg}</div>}
-          </div>
-        </section>
+        <GkQuizStage
+          state={state}
+          onConsumeGkPair={onConsumeGkPair}
+          onResetGkPool={onResetGkPool}
+          onPostStageScore={onPostStageScore}
+        />
       )}
 
       {/* GF1: MATCH THE FOLLOWING */}

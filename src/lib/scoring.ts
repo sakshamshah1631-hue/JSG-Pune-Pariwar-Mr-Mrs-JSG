@@ -17,13 +17,16 @@ import {
 } from '../types/event';
 
 export const COMBO_ROUND_IDS: RoundId[] = ['rampWalk', 'introduction', 'gkQuiz'];
+export const ALWAYS_OPEN_ROUNDS: RoundId[] = ['gkQuiz', 'rapidFire'];
 
 export function isRoundEnabled(state: EventState, roundId: RoundId): boolean {
+  if (ALWAYS_OPEN_ROUNDS.includes(roundId)) return true;
   if (roundId === 'surpriseElement' && !state.surpriseElementEnabled) return false;
   return state.enabledRounds ? state.enabledRounds[roundId] !== false : true;
 }
 
 export function isRoundUnlockedOverride(state: EventState, roundId: RoundId): boolean {
+  if (ALWAYS_OPEN_ROUNDS.includes(roundId)) return true;
   return Boolean(state.allRoundsUnlocked || state.unlockedRounds?.[roundId]);
 }
 
@@ -165,6 +168,7 @@ export function checkRoundUnlockGate(state: EventState, targetRoundId: RoundId):
 
   for (let i = 0; i < targetPos; i++) {
     const prevRound = ordered[i];
+    if (ALWAYS_OPEN_ROUNDS.includes(prevRound.id)) continue;
     const eligibleCouples = getEligibleCouplesForRound(state, prevRound.id);
     const pendingByJudge: PendingJudgeDetail[] = [];
 
@@ -243,7 +247,9 @@ export function checkCoupleRoundAccess(
   const eligible = getEligibleCouplesForRound(state, roundId);
   const couplePos = eligible.findIndex((c) => c.srNo === coupleNo);
   const isCombo = COMBO_ROUND_IDS.includes(roundId);
-  const activeComboRounds = COMBO_ROUND_IDS.filter((rId) => isRoundEnabled(state, rId));
+  const activeComboRounds = COMBO_ROUND_IDS.filter(
+    (rId) => !ALWAYS_OPEN_ROUNDS.includes(rId) && isRoundEnabled(state, rId)
+  );
   const roundsForPrevCouple: RoundId[] = isCombo
     ? activeComboRounds.length > 0
       ? activeComboRounds

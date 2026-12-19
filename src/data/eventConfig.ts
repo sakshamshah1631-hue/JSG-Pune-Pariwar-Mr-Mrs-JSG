@@ -72,7 +72,7 @@ export const CRITERIA_LIST: CriterionMeta[] = [
   { key: 'dressing', label: 'Dressing', min: 0, max: 100, step: 10, roundId: 'rampWalk' },
   { key: 'confidence', label: 'Confidence', min: 0, max: 50, step: 10, roundId: 'introduction' },
   { key: 'intro', label: 'Introduction', min: 0, max: 100, step: 10, roundId: 'introduction' },
-  { key: 'gkQuiz', label: 'GK Quiz', min: 0, max: 100, step: 10, roundId: 'gkQuiz' },
+  { key: 'gkQuiz', label: 'GK + Logic Quiz', min: 0, max: 200, step: 10, roundId: 'gkQuiz' },
   { key: 'talent', label: 'Hunar / Talent', min: 0, max: 200, step: 10, roundId: 'hunarTalent' },
   { key: 'games', label: 'Couple Games', min: 0, max: 100, step: 10, roundId: 'coupleGames' },
   {
@@ -150,12 +150,12 @@ export const ROUNDS: RoundMeta[] = [
     stage: 'primary',
     numberLabel: 'Primary R3',
     orderIndex: 3,
-    name: 'Round 3: GK Quiz',
+    name: 'Round 3: GK + Logic Quiz',
     shortName: 'GK Quiz',
-    maxPerJudge: 100,
-    maxCombined: 300,
-    stageControlledNote: 'GK Quiz PPT slot prepared for GK deck upload.',
-    description: 'General Knowledge Quiz (0–100 per judge, 10-table scoring).',
+    maxPerJudge: 200,
+    maxCombined: 600,
+    stageControlledNote: 'Golmaal GK + Lajawaab Logic • 1-Min LED Heart Timer • +100/j (+300) per Correct, 0 Incorrect.',
+    description: '1 GK + 1 Logic per couple • Judge marks Correct (+100 × 3 = +300) or Incorrect (0).',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'gkQuiz'),
   },
   {
@@ -268,8 +268,8 @@ export const EVENT_LEADERSHIP = {
   ],
 };
 
-export const PRIMARY_MAX_PER_JUDGE = 850;
-export const PRIMARY_MAX_COMBINED = 2550;
+export const PRIMARY_MAX_PER_JUDGE = 950;
+export const PRIMARY_MAX_COMBINED = 2850;
 export const DEFAULT_COUPLE_COUNT = 22;
 
 export const AGE_GROUPS = [

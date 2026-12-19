@@ -149,6 +149,7 @@ export function createFallbackInitialState(): EventState {
     top10Locked: false,
     hideRanksOnViewer: false,
     usedQuizQuestionIds: [],
+    usedGkPairNos: [],
     quizRecords: {},
   };
 }
@@ -166,6 +167,7 @@ export function loadLocalCache(): EventState {
       enabledRounds: { ...base.enabledRounds, ...(parsed.enabledRounds || {}) },
       unlockedRounds: { ...base.unlockedRounds, ...(parsed.unlockedRounds || {}) },
       allRoundsUnlocked: Boolean(parsed.allRoundsUnlocked),
+      usedGkPairNos: Array.isArray(parsed.usedGkPairNos) ? parsed.usedGkPairNos : [],
     };
   } catch {
     return createFallbackInitialState();
@@ -316,12 +318,29 @@ export async function apiConsumeQuizQuestion(questionId: number): Promise<EventS
   }
 }
 
+export async function apiConsumeGkPair(pairNo: number): Promise<EventState | null> {
+  const token = getSavedAuthToken('admin');
+  try {
+    const res = await fetch('/api/stage/consume-gk-pair', {
+      method: 'POST',
+      headers: headersWithToken(token),
+      body: JSON.stringify({ pairNo }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.state ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function apiPostStageScore(payload: {
   roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
   coupleNo: number;
   perJudgeScore: number;
   turnRecord?: QuizTurnRecord;
   addUsedQuestionIds?: number[];
+  addUsedGkPairNos?: number[];
 }): Promise<{ ok: boolean; error?: string; state?: EventState }> {
   const token = getSavedAuthToken('admin');
   try {

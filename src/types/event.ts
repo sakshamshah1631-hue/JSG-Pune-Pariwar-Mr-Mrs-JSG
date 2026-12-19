@@ -139,6 +139,7 @@ export interface EventState {
   top10Locked: boolean;
   hideRanksOnViewer: boolean;
   usedQuizQuestionIds: number[];
+  usedGkPairNos: number[];
   quizRecords: Record<string, QuizTurnRecord>;
   editHistory?: EditHistoryEntry[];
 }

@@ -5,6 +5,7 @@ import {
   AuthRole,
   apiAdminAction,
   apiCheckToken,
+  apiConsumeGkPair,
   apiConsumeQuizQuestion,
   apiFetchState,
   apiPostJudgeDraft,
@@ -261,12 +262,17 @@ export const App: React.FC = () => {
                   const updated = await apiConsumeQuizQuestion(questionId);
                   if (updated) syncFromState(updated);
                 }}
+                onConsumeGkPair={async (pairNo) => {
+                  const updated = await apiConsumeGkPair(pairNo);
+                  if (updated) syncFromState(updated);
+                }}
                 onPostStageScore={async (payload: {
                   roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
                   coupleNo: number;
                   perJudgeScore: number;
                   turnRecord?: QuizTurnRecord;
                   addUsedQuestionIds?: number[];
+                  addUsedGkPairNos?: number[];
                 }) => {
                   const res = await apiPostStageScore(payload);
                   if (res.state) syncFromState(res.state);

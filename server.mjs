@@ -30,6 +30,7 @@ const JUDGE_NAMES = {
 
 const JUDGES = ['mansvi', 'kamlesh', 'manesh'];
 const COMBO_ROUND_IDS = ['rampWalk', 'introduction', 'gkQuiz'];
+const ALWAYS_OPEN_ROUNDS = ['gkQuiz', 'rapidFire'];
 
 const AGE_GROUPS = [
   { id: 1, min: 1, max: 7, quota: 3 },
@@ -43,7 +44,7 @@ const CRITERIA = {
   dressing: { label: 'Dressing', min: 0, max: 100, roundId: 'rampWalk' },
   confidence: { label: 'Confidence', min: 0, max: 50, roundId: 'introduction' },
   intro: { label: 'Introduction', min: 0, max: 100, roundId: 'introduction' },
-  gkQuiz: { label: 'GK Quiz', min: 0, max: 100, roundId: 'gkQuiz' },
+  gkQuiz: { label: 'GK + Logic Quiz', min: 0, max: 200, roundId: 'gkQuiz' },
   talent: { label: 'Hunar / Talent', min: 0, max: 200, roundId: 'hunarTalent' },
   games: { label: 'Couple Games', min: 0, max: 100, roundId: 'coupleGames' },
   matchScore: { label: 'Match the Following', min: -500, max: 1000, roundId: 'matchFollowing' },
@@ -181,6 +182,7 @@ function createInitialState() {
     top10Locked: false,
     hideRanksOnViewer: false,
     usedQuizQuestionIds: [],
+    usedGkPairNos: [],
     quizRecords: {},
     editHistory: [],
   };
@@ -221,6 +223,8 @@ function loadState() {
       enabledRounds: {
         ...base.enabledRounds,
         ...(parsed.enabledRounds || {}),
+        gkQuiz: true,
+        rapidFire: true,
         surpriseElement:
           parsed.enabledRounds && typeof parsed.enabledRounds.surpriseElement === 'boolean'
             ? parsed.enabledRounds.surpriseElement
@@ -229,6 +233,7 @@ function loadState() {
       unlockedRounds: { ...base.unlockedRounds, ...(parsed.unlockedRounds || {}) },
       allRoundsUnlocked: Boolean(parsed.allRoundsUnlocked),
       usedQuizQuestionIds: Array.isArray(parsed.usedQuizQuestionIds) ? parsed.usedQuizQuestionIds : [],
+      usedGkPairNos: Array.isArray(parsed.usedGkPairNos) ? parsed.usedGkPairNos : [],
       quizRecords: parsed.quizRecords && typeof parsed.quizRecords === 'object' ? parsed.quizRecords : {},
       editHistory: Array.isArray(parsed.editHistory) ? parsed.editHistory : [],
     };
@@ -272,7 +277,7 @@ let rapidFireLive = {
   timedOutCurrent: false,
   turnEntries: [],
   videoCorner: 'right',
-  shuffleDraw: false,
+  shuffleDraw: true,
   scrollPercent: 0,
   lastActionLabel: null,
   lastActionAtMs: 0,
@@ -349,11 +354,13 @@ function getEligibleCoupleNos(state, roundId) {
 }
 
 function isRoundEnabledServer(state, roundId) {
+  if (ALWAYS_OPEN_ROUNDS.includes(roundId)) return true;
   if (roundId === 'surpriseElement' && !state.surpriseElementEnabled) return false;
   return state.enabledRounds ? state.enabledRounds[roundId] !== false : true;
 }
 
 function isRoundUnlockedOverrideServer(state, roundId) {
+  if (ALWAYS_OPEN_ROUNDS.includes(roundId)) return true;
   return Boolean(state.allRoundsUnlocked || state.unlockedRounds?.[roundId]);
 }
 
@@ -368,6 +375,7 @@ function checkMacroRoundGate(state, targetRoundId) {
 
   for (let i = 0; i < targetIdx; i++) {
     const prev = activeRounds[i];
+    if (ALWAYS_OPEN_ROUNDS.includes(prev.id)) continue;
     const eligible = getEligibleCoupleNos(state, prev.id);
     for (const j of JUDGES) {
       for (const sr of eligible) {
@@ -417,7 +425,9 @@ function checkCoupleRoundAccessServer(state, judgeId, roundId, coupleNo) {
   }
 
   const isCombo = COMBO_ROUND_IDS.includes(roundId);
-  const enabledCombo = COMBO_ROUND_IDS.filter((rId) => isRoundEnabledServer(state, rId));
+  const enabledCombo = COMBO_ROUND_IDS.filter(
+    (rId) => !ALWAYS_OPEN_ROUNDS.includes(rId) && isRoundEnabledServer(state, rId)
+  );
   const roundsForPrev = isCombo ? (enabledCombo.length > 0 ? enabledCombo : [roundId]) : [roundId];
 
   if (couplePos > 0) {
@@ -880,6 +890,7 @@ const server = http.createServer(async (req, res) => {
       rapidFireLive = {
         ...rapidFireLive,
         ...patch,
+        shuffleDraw: true,
         syncVersion: rapidFireLive.syncVersion + 1,
         serverNowMs: Date.now(),
       };
@@ -1025,12 +1036,33 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && pathname === '/api/stage/consume-gk-pair') {
+    if (authRole !== 'admin') {
+      return sendJson(res, 403, { error: 'Exclusive Admin authentication required for GK Quiz' });
+    }
+    try {
+      const { pairNo } = await readJsonBody(req);
+      const pn = Number(pairNo);
+      if (!Number.isInteger(pn) || pn < 1 || pn > 26) {
+        return sendJson(res, 400, { error: 'Invalid GK pairNo' });
+      }
+      if (!Array.isArray(currentState.usedGkPairNos)) currentState.usedGkPairNos = [];
+      if (!currentState.usedGkPairNos.includes(pn)) {
+        currentState.usedGkPairNos.push(pn);
+        touchAndSave();
+      }
+      return sendJson(res, 200, { ok: true, state: getAuthorizedState(authRole) });
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
+
   if (req.method === 'POST' && pathname === '/api/stage/post-score') {
     if (authRole !== 'admin') {
       return sendJson(res, 403, { error: 'Exclusive Admin authentication required for Stage & Quiz' });
     }
     try {
-      const { roundId, coupleNo, perJudgeScore, turnRecord, addUsedQuestionIds } =
+      const { roundId, coupleNo, perJudgeScore, turnRecord, addUsedQuestionIds, addUsedGkPairNos } =
         await readJsonBody(req);
       if (!['gkQuiz', 'matchFollowing', 'rapidFire'].includes(roundId)) {
         return sendJson(res, 400, { error: 'Invalid stage scoring roundId' });
@@ -1047,6 +1079,12 @@ const server = http.createServer(async (req, res) => {
       if (Array.isArray(addUsedQuestionIds)) {
         const set = new Set([...currentState.usedQuizQuestionIds, ...addUsedQuestionIds.map(Number)]);
         currentState.usedQuizQuestionIds = Array.from(set).filter((n) => n >= 1 && n <= 120);
+      }
+
+      if (Array.isArray(addUsedGkPairNos)) {
+        const existing = Array.isArray(currentState.usedGkPairNos) ? currentState.usedGkPairNos : [];
+        const set = new Set([...existing, ...addUsedGkPairNos.map(Number)]);
+        currentState.usedGkPairNos = Array.from(set).filter((n) => n >= 1 && n <= 26);
       }
 
       const field = rMeta.criteria[0];
@@ -1199,6 +1237,11 @@ const server = http.createServer(async (req, res) => {
         if (!ROUNDS_ORDER.some((r) => r.id === roundId)) {
           return sendJson(res, 400, { error: 'Invalid roundId' });
         }
+        if (ALWAYS_OPEN_ROUNDS.includes(roundId)) {
+          currentState.enabledRounds[roundId] = true;
+          touchAndSave();
+          return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
+        }
         const en = Boolean(enabled);
         currentState.enabledRounds[roundId] = en;
         if (roundId === 'surpriseElement') {
@@ -1246,6 +1289,12 @@ const server = http.createServer(async (req, res) => {
 
       if (action === 'reset-pool') {
         currentState.usedQuizQuestionIds = [];
+        touchAndSave();
+        return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
+      }
+
+      if (action === 'reset-gk-pool') {
+        currentState.usedGkPairNos = [];
         touchAndSave();
         return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
       }
