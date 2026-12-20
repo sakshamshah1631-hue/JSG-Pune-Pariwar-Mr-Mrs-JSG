@@ -252,6 +252,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       entriesRef.current = Array.isArray(incoming.turnEntries) ? incoming.turnEntries : [];
       setTurnSubmitted(Boolean(incoming.turnSubmitted));
       setVideoCorner(incoming.videoCorner);
+      if (incoming.roundPhase === 'idle' && (!incoming.turnEntries || incoming.turnEntries.length === 0)) {
+        setSavedNotification(null);
+        setSyncError(null);
+      }
 
       if (incoming.currentQuestionId) {
         const idx = QUIZ_QUESTIONS.findIndex((q) => q.id === incoming.currentQuestionId);
@@ -530,6 +534,29 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             setRoundPhase('finished');
             setFinishReason('max10');
             safePauseVideo();
+            void pushLiveMirror(
+              {
+                qRemainingMs: 0,
+                answeredCurrent: true,
+                timedOutCurrent: true,
+                selectedOptionIdx: null,
+                turnEntries: nextEntries,
+                roundPhase: 'finished',
+                finishReason: 'max10',
+              },
+              `Q${qid} 30s Timeout — Completed 10/10 Questions`
+            );
+          } else {
+            void pushLiveMirror(
+              {
+                qRemainingMs: 0,
+                answeredCurrent: true,
+                timedOutCurrent: true,
+                selectedOptionIdx: null,
+                turnEntries: nextEntries,
+              },
+              `30s Time Up on Q${qid} (0 pts)`
+            );
           }
         }
       }

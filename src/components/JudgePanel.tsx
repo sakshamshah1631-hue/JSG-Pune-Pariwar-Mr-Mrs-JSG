@@ -112,6 +112,19 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
   >({});
 
   useEffect(() => {
+    const anyServerDraftOrSub = activeRounds.some((r) =>
+      state.couples.some((c) => {
+        const e = getEntry(state, judgeId, r.id, c.srNo);
+        if (e.isSubmitted || (e.pendingMatchScore !== null && e.pendingMatchScore !== undefined)) return true;
+        return r.criteria.some((cr) => (e.draft?.[cr.key] ?? 0) !== 0);
+      })
+    );
+    if (!anyServerDraftOrSub) {
+      setLocalDraftOverrides({});
+    }
+  }, [state, judgeId, activeRounds]);
+
+  useEffect(() => {
     if (activeRounds.length > 0 && !activeRounds.some((r) => r.id === selectedRoundId)) {
       setSelectedRoundId(activeRounds[0].id);
     }
@@ -184,7 +197,20 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
       ...prev,
       [key]: { ...(prev[key] || {}), [field]: val },
     }));
-    await onDraftChange(judgeId, roundMeta.id, srNo, field, val);
+    try {
+      await onDraftChange(judgeId, roundMeta.id, srNo, field, val);
+    } finally {
+      setLocalDraftOverrides((prev) => {
+        const cur = prev[key];
+        if (!cur || !(field in cur)) return prev;
+        const nextCard = { ...cur };
+        delete nextCard[field];
+        const next = { ...prev };
+        if (Object.keys(nextCard).length === 0) delete next[key];
+        else next[key] = nextCard;
+        return next;
+      });
+    }
   };
 
   const handleClickSubmit = async (srNo: number) => {

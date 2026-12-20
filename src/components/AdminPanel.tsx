@@ -1149,6 +1149,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     <CheckCircle2 className="w-3 h-3" />
                                     {subVal}
                                   </span>
+                                ) : entry.pendingMatchScore !== null && entry.pendingMatchScore !== undefined ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-950/75 border border-sky-400/55 text-sky-200 text-xs font-semibold">
+                                    <Clock className="w-3 h-3" />
+                                    Waiting Match ({entry.pendingMatchScore})
+                                  </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/70 border border-amber-500/40 text-amber-200 text-xs font-semibold">
                                     <Clock className="w-3 h-3" />

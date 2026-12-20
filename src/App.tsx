@@ -127,6 +127,16 @@ export const App: React.FC = () => {
           setUnlockedRoles((prev) => ({ ...prev, admin: false }));
           return;
         }
+        if (
+          (panel === 'mansvi' || panel === 'kamlesh' || panel === 'manesh') &&
+          unlockedRolesRef.current[panel] &&
+          !unlockedRolesRef.current.admin &&
+          !remote.judgeRounds
+        ) {
+          clearAuthToken(panel);
+          setUnlockedRoles((prev) => ({ ...prev, [panel]: false }));
+          return;
+        }
         syncFromState(remote);
       });
     };
@@ -159,6 +169,16 @@ export const App: React.FC = () => {
               if (panel === 'admin' && unlockedRolesRef.current.admin && (!authedState.judgeRounds || !authedState.editHistory)) {
                 clearAuthToken('admin');
                 setUnlockedRoles((prev) => ({ ...prev, admin: false }));
+                return;
+              }
+              if (
+                (panel === 'mansvi' || panel === 'kamlesh' || panel === 'manesh') &&
+                unlockedRolesRef.current[panel] &&
+                !unlockedRolesRef.current.admin &&
+                !authedState.judgeRounds
+              ) {
+                clearAuthToken(panel);
+                setUnlockedRoles((prev) => ({ ...prev, [panel]: false }));
                 return;
               }
               syncFromState(authedState);

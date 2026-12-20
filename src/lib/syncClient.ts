@@ -327,7 +327,7 @@ export async function apiPostJudgeEditMode(
   roundId: RoundId,
   coupleNo: number,
   isEditing: boolean
-): Promise<{ ok: boolean; state?: EventState }> {
+): Promise<{ ok: boolean; error?: string; state?: EventState }> {
   const token = getSavedAuthToken(judgeId) || getSavedAuthToken('admin');
   try {
     const res = await fetch('/api/judge/edit-mode', {
@@ -336,9 +336,10 @@ export async function apiPostJudgeEditMode(
       body: JSON.stringify({ judgeId, roundId, coupleNo, isEditing }),
     });
     const data = await res.json();
-    return res.ok ? { ok: true, state: data.state } : { ok: false };
+    if (!res.ok) handleAuthFailure(res.status, data.error, judgeId);
+    return res.ok ? { ok: true, state: data.state } : { ok: false, error: data.error };
   } catch {
-    return { ok: false };
+    return { ok: false, error: 'Network error' };
   }
 }
 
@@ -350,8 +351,11 @@ export async function apiConsumeQuizQuestion(questionId: number): Promise<EventS
       headers: headersWithToken(token),
       body: JSON.stringify({ questionId }),
     });
-    if (!res.ok) return null;
     const data = await res.json();
+    if (!res.ok) {
+      handleAuthFailure(res.status, data.error, 'admin');
+      return null;
+    }
     return data.state ?? null;
   } catch {
     return null;
@@ -366,8 +370,11 @@ export async function apiConsumeGkPair(pairNo: number): Promise<EventState | nul
       headers: headersWithToken(token),
       body: JSON.stringify({ pairNo }),
     });
-    if (!res.ok) return null;
     const data = await res.json();
+    if (!res.ok) {
+      handleAuthFailure(res.status, data.error, 'admin');
+      return null;
+    }
     return data.state ?? null;
   } catch {
     return null;
@@ -443,8 +450,11 @@ export async function apiSyncRapidFireLive(
       headers: headersWithToken(token),
       body: JSON.stringify(patch),
     });
-    if (!res.ok) return null;
     const data = await res.json();
+    if (!res.ok) {
+      handleAuthFailure(res.status, data.error, 'admin');
+      return null;
+    }
     return data.live ?? null;
   } catch {
     return null;

@@ -795,7 +795,7 @@ function generateCsvReport() {
       couple.srNo <= 8 ? 'Below 45 (Fluorescent)' : couple.srNo <= 17 ? '46-54 (Red)' : '55+ (Blue)';
     const isTop10 = top10Set.has(couple.srNo);
     const displayName =
-      couple.name || (isTop10 ? OFFICIAL_COUPLE_NAMES[couple.srNo] : '') || `Couple #${couple.srNo}`;
+      couple.name || OFFICIAL_COUPLE_NAMES[couple.srNo] || `Couple #${couple.srNo}`;
     const row = [
       couple.srNo,
       displayName,
@@ -1299,7 +1299,31 @@ const server = http.createServer(async (req, res) => {
           entry.submitted = nextValues;
           entry.isSubmitted = true;
           entry.isEditing = false;
+          entry.pendingMatchScore = null;
           entry.submittedAt = new Date().toISOString();
+          if (roundId === 'matchFollowing') {
+            const mVals = JUDGES.map((j) =>
+              currentState.judgeRounds[j]?.matchFollowing?.[sr]?.isSubmitted
+                ? currentState.judgeRounds[j]?.matchFollowing?.[sr]?.submitted?.matchScore ?? null
+                : null
+            );
+            if (mVals.every((v) => v !== null) && new Set(mVals).size === 1) {
+              const matchedScore = mVals[0];
+              currentState.quizRecords[`matchFollowing_${sr}`] = {
+                coupleNo: sr,
+                roundId: 'matchFollowing',
+                questionsAttempted: 0,
+                correctCount: 0,
+                wrongCount: 0,
+                skippedCount: 0,
+                timedOutCount: 0,
+                perJudgeDelta: matchedScore,
+                combinedDelta: matchedScore * 3,
+                syncedToJudges: true,
+                updatedAt: new Date().toISOString(),
+              };
+            }
+          }
         }
         touchAndSave();
         return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
