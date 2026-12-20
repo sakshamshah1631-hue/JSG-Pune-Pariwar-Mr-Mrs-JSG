@@ -934,10 +934,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         videoCorner === 'left' ? 'md:order-2' : 'md:order-1'
       }`}
     >
-      {/* Top Bar + Two-Device Mirror Pill */}
-      <div className="gala-surface rounded-2xl p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+      {/* Top Bar + Two-Device Mirror Pill (2 clean non-overflowing rows) */}
+      <div className="gala-surface rounded-2xl p-3 flex flex-col gap-2.5 overflow-hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <div>
+          <div className="flex-1 min-w-[200px]">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">
               Top 10 Finalist
             </label>
@@ -950,7 +950,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                   ? 'Finish or submit the current couple points before switching'
                   : 'Select Top 10 Finalist'
               }
-              className="px-3 py-1.5 rounded-lg bg-[#030A26] border border-amber-400/45 text-sm font-bold text-white disabled:opacity-55 disabled:cursor-not-allowed"
+              className="w-full px-3 py-1.5 rounded-lg bg-[#030A26] border border-amber-400/45 text-sm font-bold text-white disabled:opacity-55 disabled:cursor-not-allowed"
             >
               {eligibleCouples.map((c) => (
                 <option key={c.srNo} value={c.srNo}>
@@ -960,14 +960,14 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </select>
           </div>
 
-          <div className="min-w-[92px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[82px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Questions</div>
             <div className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
               {turnEntries.length} / {MAX_QUESTIONS_PER_TURN}
             </div>
           </div>
 
-          <div className="min-w-[88px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[78px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Skips Left</div>
             <div
               className={`text-sm font-extrabold tabular-nums whitespace-nowrap ${
@@ -978,7 +978,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </div>
           </div>
 
-          <div className="min-w-[148px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[136px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Tally (+100/-50)</div>
             <div
               className={`text-sm font-extrabold tabular-nums whitespace-nowrap ${
@@ -993,7 +993,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${
               mirrorConnected
@@ -1001,31 +1001,33 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 : 'bg-amber-950/75 border-amber-400/50 text-amber-200'
             }`}
           >
-            <MonitorSmartphone className="w-3.5 h-3.5" />
+            <MonitorSmartphone className="w-3.5 h-3.5 shrink-0" />
             {mirrorConnected ? '2-Device Live Mirror' : 'Connecting Mirror...'}
           </span>
 
-          <button
-            type="button"
-            onClick={() => {
-              const next = videoCorner === 'right' ? 'left' : 'right';
-              setVideoCorner(next);
-              void pushLiveMirror({ videoCorner: next }, `Moved video to ${next} corner`);
-            }}
-            className="min-w-[106px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-amber-400/35 text-xs font-semibold text-white hover:border-amber-400 whitespace-nowrap"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-amber-300" />
-            Video: {videoCorner === 'right' ? 'Right' : 'Left'}
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const next = videoCorner === 'right' ? 'left' : 'right';
+                setVideoCorner(next);
+                void pushLiveMirror({ videoCorner: next }, `Moved video to ${next} corner`);
+              }}
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-amber-400/35 text-xs font-semibold text-white hover:border-amber-400 whitespace-nowrap"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              Video: {videoCorner === 'right' ? 'Right' : 'Left'}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowBankModal(true)}
-            className="min-w-[126px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-sky-400/45 text-xs font-semibold text-sky-200 hover:border-sky-300 tabular-nums whitespace-nowrap"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            PPT ({120 - usedSet.size} Left)
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowBankModal(true)}
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-sky-400/45 text-xs font-semibold text-sky-200 hover:border-sky-300 tabular-nums whitespace-nowrap"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              PPT ({120 - usedSet.size} Left)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1056,51 +1058,6 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         </div>
       )}
 
-      {roundPhase === 'finished' && (
-        <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/20 via-[#071A5E] to-emerald-900/30 border-2 border-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              {finishReason === 'poolExhausted'
-                ? 'All 120 Questions Exhausted — Click Reset the Pool in Admin'
-                : finishReason === 'max10'
-                ? 'Maximum 10 Questions Completed!'
-                : '2-Minute Rapid Fire Timer Ended!'}
-            </div>
-            <div className="text-sm sm:text-base font-extrabold text-white mt-0.5">
-              Couple #{selectedCoupleNo}: {perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}{' '}
-              per judge ({combinedTurnDelta >= 0 ? `+${combinedTurnDelta}` : combinedTurnDelta} total)
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={turnSubmitted}
-              onClick={() => void handlePostRapidScoreToJudges()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg disabled:opacity-60"
-            >
-              <Save className="w-4 h-4" />
-              {turnSubmitted
-                ? `Submitted ✓ (#${selectedCoupleNo})`
-                : `Submit & Sync All 3 Judges (#${selectedCoupleNo})`}
-            </button>
-            <button
-              type="button"
-              disabled={!turnSubmitted || !nextEligibleCouple}
-              onClick={() => void handleNextCouple()}
-              title={
-                !turnSubmitted
-                  ? 'Submit points first to unlock Next Couple'
-                  : `Advance to #${nextEligibleCouple?.srNo}`
-              }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-extrabold text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Next Couple{nextEligibleCouple ? ` (#${nextEligibleCouple.srNo})` : ''}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {poolExhausted || !currentQuestion ? (
         <div className="gala-surface rounded-2xl p-8 text-center space-y-3 border-2 border-amber-400/50">
           <Lock className="w-10 h-10 text-amber-400 mx-auto" />
@@ -1113,24 +1070,28 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         </div>
       ) : (
         <div className="gala-surface rounded-2xl p-3.5 sm:p-4 space-y-3 border-2 border-amber-400/50">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 font-bold tabular-nums">
-                Final Round • Turn Q{questionSlotDisplay} / {MAX_QUESTIONS_PER_TURN}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-md bg-[#040B27] border border-white/15 text-slate-200 font-semibold">
-                {CATEGORY_LABEL[currentQuestion.category]}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-200 font-bold">
-                Always Open • Random Only
+          <div className="space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2 min-h-[24px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="px-2.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 font-bold tabular-nums whitespace-nowrap">
+                  Final Round • Turn Q{questionSlotDisplay} / {MAX_QUESTIONS_PER_TURN}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-md bg-[#040B27] border border-white/15 text-slate-200 font-semibold truncate">
+                  {CATEGORY_LABEL[currentQuestion.category]}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-200 font-bold whitespace-nowrap shrink-0">
+                Random Only
               </span>
             </div>
-            <span className="font-bold text-amber-300 tabular-nums whitespace-nowrap">
-              PPT Q{currentQuestion.id} / 120 • +100 Right / -50 Wrong
-            </span>
+            <div className="flex items-center justify-between text-[11px] font-bold text-amber-300 tabular-nums whitespace-nowrap">
+              <span>PPT Q{currentQuestion.id} / 120</span>
+              <span>+100 Right / -50 Wrong</span>
+            </div>
           </div>
 
-          <div className="rounded-2xl p-3.5 min-h-[112px] sm:min-h-[120px] flex flex-col justify-center bg-[#072282] border-2 border-amber-400 text-center space-y-1.5 shadow-inner">
+          {/* Fixed Height Question Box — 0px height variation between short and long bilingual questions */}
+          <div className="rounded-2xl px-3.5 py-2.5 h-[126px] sm:h-[134px] overflow-y-auto flex flex-col justify-center bg-[#072282] border-2 border-amber-400 text-center space-y-1.5 shadow-inner">
             <h2 className="text-base sm:text-lg font-extrabold text-white leading-snug">
               <span className="text-amber-400 mr-2">Q{currentQuestion.id}.</span>
               {currentQuestion.questionEn}
@@ -1187,9 +1148,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                   cardStyle = { backgroundColor: '#15803D', borderColor: '#4ADE80' };
                   letterClasses = 'text-emerald-200';
                   statusBadge = (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-950/75 border border-emerald-300 text-emerald-100 text-xs font-extrabold">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      +100 EACH JUDGE
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-300 text-emerald-100 text-[11px] font-extrabold whitespace-nowrap">
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      +100 / Judge
                     </span>
                   );
                 } else if (isChosenOpt) {
@@ -1197,9 +1158,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                   cardStyle = { backgroundColor: '#B91C1C', borderColor: '#F87171' };
                   letterClasses = 'text-red-200';
                   statusBadge = (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-950/75 border border-red-300 text-red-100 text-xs font-extrabold">
-                      <XCircle className="w-3.5 h-3.5" />
-                      -50 EACH JUDGE
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-950/80 border border-red-300 text-red-100 text-[11px] font-extrabold whitespace-nowrap">
+                      <XCircle className="w-3 h-3 shrink-0" />
+                      -50 / Judge
                     </span>
                   );
                 } else {
@@ -1215,17 +1176,17 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                   disabled={answeredCurrent || roundPhase === 'finished'}
                   onClick={() => void handleSelectOption(idx)}
                   style={cardStyle}
-                  className={`w-full min-h-[52px] text-left px-3.5 py-2 rounded-xl border-2 flex items-center justify-between gap-3 ${cardClasses}`}
+                  className={`w-full h-[56px] overflow-hidden text-left px-3.5 rounded-xl border-2 flex items-center justify-between gap-2 ${cardClasses}`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <span className={`text-base font-extrabold shrink-0 ${letterClasses}`}>
                       {letter}
                     </span>
-                    <span className="text-sm sm:text-base font-bold leading-snug">
+                    <span className="text-sm sm:text-[15px] font-bold leading-tight line-clamp-2">
                       {currentQuestion.options[idx]}
                     </span>
                   </div>
-                  <div className="w-[130px] sm:w-[144px] shrink-0 flex justify-end">
+                  <div className="w-[116px] sm:w-[126px] shrink-0 flex justify-end">
                     {statusBadge}
                   </div>
                 </button>
@@ -1234,13 +1195,13 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           </div>
 
           {/* 100% Locked 5-Column Control Row: fixed positions & widths across every click/skip/answer state */}
-          <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 w-full items-stretch">
+          <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 sm:gap-2 w-full items-stretch">
             {/* Slot 1: Start / Pause / Resume / Next Couple */}
             {roundPhase === 'idle' ? (
               <button
                 type="button"
                 onClick={() => void handleStartTurn()}
-                className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-lg whitespace-nowrap"
+                className="w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-lg whitespace-nowrap overflow-hidden"
               >
                 <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                 Start 2-Min
@@ -1250,7 +1211,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 type="button"
                 disabled={!turnSubmitted || !nextEligibleCouple}
                 onClick={() => void handleNextCouple()}
-                className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                className="w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap overflow-hidden"
               >
                 Next{nextEligibleCouple ? ` #${nextEligibleCouple.srNo}` : ' Couple'}
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -1259,7 +1220,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               <button
                 type="button"
                 onClick={() => void handlePauseToggle()}
-                className={`w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-xs border whitespace-nowrap ${
+                className={`w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl font-extrabold text-[11px] sm:text-xs border whitespace-nowrap overflow-hidden ${
                   roundPhase === 'paused'
                     ? 'bg-emerald-400 text-slate-950 border-emerald-200'
                     : 'bg-amber-400/20 text-amber-200 border-amber-400'
@@ -1283,7 +1244,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               disabled={turnNeedsSubmit}
               onClick={() => void handleResetTurn()}
               title={turnNeedsSubmit ? 'Submit current turn points first' : 'Reset Turn'}
-              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#081A5C] border border-amber-400/35 text-xs font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+              className="w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl bg-[#081A5C] border border-amber-400/35 text-[11px] sm:text-xs font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap overflow-hidden"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               Reset Turn
@@ -1294,7 +1255,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               type="button"
               disabled={answeredCurrent || roundPhase === 'finished'}
               onClick={() => void handleRevealOnly()}
-              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-900/50 border border-emerald-400/50 text-xs font-bold text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+              className="w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-900/50 border border-emerald-400/50 text-[11px] sm:text-xs font-bold text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap overflow-hidden"
             >
               <Eye className="w-3.5 h-3.5 shrink-0" />
               Reveal
@@ -1309,7 +1270,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 (!answeredCurrent && skipsRemaining <= 0)
               }
               onClick={() => void handleSkipOrNext()}
-              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-extrabold text-xs disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+              className="w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-extrabold text-[11px] sm:text-xs disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap overflow-hidden"
             >
               {answeredCurrent ? (
                 <>
@@ -1318,11 +1279,11 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                 </>
               ) : skipsRemaining > 0 ? (
                 <>
-                  Skip ({skipsRemaining} left)
+                  Skip ({skipsRemaining})
                   <SkipForward className="w-3.5 h-3.5 shrink-0" />
                 </>
               ) : (
-                <>Max Skips</>
+                <>No Skips</>
               )}
             </button>
 
@@ -1331,7 +1292,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               type="button"
               disabled={turnEntries.length === 0 || turnSubmitted}
               onClick={() => void handlePostRapidScoreToJudges()}
-              className={`col-span-2 sm:col-span-1 w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap tabular-nums disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`col-span-2 sm:col-span-1 w-full h-10 px-1.5 inline-flex items-center justify-center gap-1 rounded-xl border text-[11px] sm:text-xs font-extrabold whitespace-nowrap tabular-nums overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed ${
                 turnSubmitted
                   ? 'bg-emerald-500 text-slate-950 border-emerald-200'
                   : 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 hover:bg-emerald-500/30'
@@ -1339,8 +1300,8 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             >
               <Save className="w-3.5 h-3.5 shrink-0" />
               {turnSubmitted
-                ? `Done (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`
-                : `Submit (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`}
+                ? `Done (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta})`
+                : `Submit (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta})`}
             </button>
           </div>
         </div>
@@ -1402,16 +1363,44 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           })}
         </div>
 
-        {roundPhase === 'idle' && !poolExhausted && (
-          <button
-            type="button"
-            onClick={() => void handleStartTurn()}
-            className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            Start 2-Min Heart Timer &amp; Video
-          </button>
-        )}
+        <div className="min-h-[44px] flex items-center">
+          {roundPhase === 'idle' && !poolExhausted ? (
+            <button
+              type="button"
+              onClick={() => void handleStartTurn()}
+              className="w-full h-10 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Start 2-Min Heart Timer &amp; Video
+            </button>
+          ) : roundPhase === 'finished' ? (
+            <div className="w-full flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={turnSubmitted}
+                onClick={() => void handlePostRapidScoreToJudges()}
+                className="flex-1 h-10 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs disabled:opacity-55 whitespace-nowrap"
+              >
+                {turnSubmitted ? `Submitted ✓ (#${selectedCoupleNo})` : `Submit #${selectedCoupleNo}`}
+              </button>
+              <button
+                type="button"
+                disabled={!turnSubmitted || !nextEligibleCouple}
+                onClick={() => void handleNextCouple()}
+                className="flex-1 h-10 px-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs disabled:opacity-40 whitespace-nowrap"
+              >
+                Next{nextEligibleCouple ? ` #${nextEligibleCouple.srNo}` : ''} →
+              </button>
+            </div>
+          ) : (
+            <div className="w-full h-10 px-3 rounded-xl bg-[#030A26] border border-amber-400/35 flex items-center justify-between text-xs font-bold text-slate-200">
+              <span>Turn Q{questionSlotDisplay} / {MAX_QUESTIONS_PER_TURN}</span>
+              <span className={perJudgeTurnDelta >= 0 ? 'text-emerald-300' : 'text-red-300'}>
+                Score: {perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Corner 2-Min LED Heart Timer Video Backdrop */}

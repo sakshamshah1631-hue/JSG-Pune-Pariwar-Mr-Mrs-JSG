@@ -174,14 +174,47 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                   <span className="font-semibold text-amber-200">{a.name}</span>
                 </span>
               ))}
-              {EVENT_LEADERSHIP.committee.map((c) => (
-                <span
-                  key={c.role}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gala-900/90 border border-slate-600/45 text-[11px] text-slate-300"
+            </div>
+
+            {/* Official Leadership Portrait Cards (Sujas Shah, Kamleshji Motiwale, Kalpak Shah) */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2 max-w-2xl mx-auto md:mx-0">
+              {[
+                {
+                  photo: '/images/sujas-shah.jpg',
+                  role: 'Pune Zone Coordinator',
+                  name: 'Sujas Shah',
+                },
+                {
+                  photo: '/images/kamlesh-motiwale.jpg',
+                  role: 'Mr & Mrs Committee Coordinator',
+                  name: 'Kamleshji Motiwale',
+                },
+                {
+                  photo: '/images/kalpak-shah.jpg',
+                  role: 'Pune Zone Secretary',
+                  name: 'Kalpak Shah',
+                },
+              ].map((leader) => (
+                <div
+                  key={leader.name}
+                  className="rounded-xl p-2 bg-[#040D32]/90 border border-amber-400/45 flex flex-col items-center text-center gap-1.5 shadow-lg"
                 >
-                  <span className="text-slate-400">{c.role}:</span>
-                  <span className="font-semibold text-white">{c.name}</span>
-                </span>
+                  <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg overflow-hidden border border-amber-300/65 bg-[#02071A] shrink-0">
+                    <img
+                      src={leader.photo}
+                      alt={`${leader.name} — ${leader.role}`}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                      {leader.role}
+                    </div>
+                    <div className="text-[11px] sm:text-xs font-extrabold text-white mt-0.5">
+                      {leader.name}
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           </div>

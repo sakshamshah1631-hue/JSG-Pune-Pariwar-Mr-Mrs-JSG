@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
   Flame,
   Mic,
@@ -13,11 +12,9 @@ import {
   Users,
 } from 'lucide-react';
 import { EventState, QuizTurnRecord, RoundId } from '../types/event';
-import { JUDGES } from '../data/eventConfig';
 import {
   checkRoundUnlockGate,
   formatMMSS,
-  getCoupleBatchStyle,
   getEligibleCouplesForRound,
   getFinaleCoupleDisplayName,
   isRoundEnabled,
@@ -89,10 +86,6 @@ export const StageHub: React.FC<StageHubProps> = ({
   })();
 
   const [tab, setTab] = useState<StageTab>(defaultTab);
-  const [stageCoupleByTab, setStageCoupleByTab] = useState<Record<'introduction' | 'hunarTalent', number>>({
-    introduction: 1,
-    hunarTalent: 1,
-  });
 
   useEffect(() => {
     if (!isRoundEnabled(state, tab)) {
@@ -165,175 +158,32 @@ export const StageHub: React.FC<StageHubProps> = ({
   }, [dancePhase]);
 
   const matchGate = checkRoundUnlockGate(state, 'matchFollowing');
-  const hunarGate = checkRoundUnlockGate(state, 'hunarTalent');
 
   const renderPrimaryTimedStage = (roundId: 'introduction' | 'hunarTalent') => {
     const isIntro = roundId === 'introduction';
-    const eligible = getEligibleCouplesForRound(state, roundId);
-    const activeSr = stageCoupleByTab[roundId] || eligible[0]?.srNo || 1;
-    const activeCouple = eligible.find((c) => c.srNo === activeSr) ?? eligible[0];
-    const batch = activeCouple ? getCoupleBatchStyle(activeCouple.srNo) : getCoupleBatchStyle(1);
-    const gate = isIntro ? null : hunarGate;
-
-    const completedCount = eligible.filter((c) =>
-      JUDGES.every((j) => Boolean(state.judgeRounds?.[j.id]?.[roundId]?.[c.srNo]?.isSubmitted))
-    ).length;
-
-    const nextPendingCouple = (() => {
-      const idx = eligible.findIndex((c) => c.srNo === activeSr);
-      for (let offset = 1; offset <= eligible.length; offset++) {
-        const cand = eligible[(Math.max(0, idx) + offset) % eligible.length];
-        const done = JUDGES.every((j) =>
-          Boolean(state.judgeRounds?.[j.id]?.[roundId]?.[cand.srNo]?.isSubmitted)
-        );
-        if (!done) return cand;
-      }
-      return eligible[(Math.max(0, idx) + 1) % eligible.length];
-    })();
-
     return (
-      <section className="gala-surface rounded-2xl p-4 sm:p-5 space-y-4 border-2 border-amber-400/45">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3.5">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5" />
-                  {isIntro
-                    ? 'Primary Round 2 • 2-Minute Tick-Tick LED Heart Timer'
-                    : 'Primary Round 4 • 2-Minute Tick-Tick LED Heart Timer'}
-                </div>
-                <h2 className="font-display text-2xl font-extrabold text-white mt-0.5">
-                  {isIntro ? 'R2: Introduction Stage & Timer' : 'R4: Hunar / Talent Stage & Timer'}
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                  {isIntro
-                    ? 'Run the 2-Minute LED Heart Countdown on stage while Judges score Confidence (150) & Introduction (150) on their Judge Panels (300/j max).'
-                    : 'Run the 2-Minute LED Heart Countdown for each couple’s Talent performance while Judges score 0–200/j (10-table) on their Judge Panels.'}
-                </p>
-              </div>
-              <span className="px-3 py-1.5 rounded-xl bg-[#030A26] border border-amber-400/40 text-xs font-extrabold text-amber-300 shrink-0 self-start sm:self-center">
-                {completedCount} / {eligible.length} Fully Submitted
-              </span>
-            </div>
-
-            {gate && !gate.allowed && (
-              <div className="rounded-xl p-3 bg-amber-950/60 border border-amber-400/50 text-xs text-amber-100">
-                Pending Previous Round Gate: {gate.blockingRoundName} still has unsubmitted couples before judges can score R4 (or toggle Unlock Round in Admin Control).
-              </div>
-            )}
-
-            {/* Current Performing Couple Selector & Next Quick Jump */}
-            <div className="rounded-2xl p-4 bg-[#030A26] border border-amber-400/35 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    On Stage Couple:
-                  </span>
-                  <select
-                    value={activeCouple?.srNo ?? 1}
-                    onChange={(e) =>
-                      setStageCoupleByTab((prev) => ({
-                        ...prev,
-                        [roundId]: Number(e.target.value),
-                      }))
-                    }
-                    className={`px-3 py-1.5 rounded-xl bg-[#061342] border-2 text-xs sm:text-sm font-extrabold text-white ${batch.cardBorderClass}`}
-                  >
-                    {eligible.map((c) => (
-                      <option key={c.srNo} value={c.srNo}>
-                        Couple #{c.srNo} {c.name ? `— ${c.name}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {nextPendingCouple && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStageCoupleByTab((prev) => ({
-                        ...prev,
-                        [roundId]: nextPendingCouple.srNo,
-                      }))
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
-                  >
-                    Next Couple (#{nextPendingCouple.srNo})
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {activeCouple && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10">
-                  {JUDGES.map((j) => {
-                    const entry = state.judgeRounds?.[j.id]?.[roundId]?.[activeCouple.srNo];
-                    const isSub = Boolean(entry?.isSubmitted);
-                    return (
-                      <div
-                        key={j.id}
-                        className={`rounded-xl px-3 py-2 border flex items-center justify-between text-xs font-bold ${
-                          isSub
-                            ? 'bg-emerald-950/50 border-emerald-400/50 text-emerald-200'
-                            : 'bg-[#07164D]/60 border-amber-400/30 text-amber-100'
-                        }`}
-                      >
-                        <span>{j.name}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                            isSub
-                              ? 'bg-emerald-500/25 text-emerald-200'
-                              : 'bg-amber-500/20 text-amber-300'
-                          }`}
-                        >
-                          {isSub ? 'Submitted ✓' : 'Pending'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Quick Couple Overview Grid (23 Couples) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {eligible.map((c) => {
-                const subCount = JUDGES.filter((j) =>
-                  Boolean(state.judgeRounds?.[j.id]?.[roundId]?.[c.srNo]?.isSubmitted)
-                ).length;
-                const isActive = activeCouple?.srNo === c.srNo;
-                const cBatch = getCoupleBatchStyle(c.srNo);
-                return (
-                  <button
-                    key={c.srNo}
-                    type="button"
-                    onClick={() =>
-                      setStageCoupleByTab((prev) => ({ ...prev, [roundId]: c.srNo }))
-                    }
-                    className={`px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${
-                      isActive
-                        ? 'bg-amber-400/20 border-amber-400 text-white'
-                        : subCount === 3
-                        ? 'bg-emerald-950/25 border-emerald-500/40 text-emerald-200'
-                        : 'bg-[#030A26] border-white/10 text-slate-300 hover:border-amber-400/50'
-                    }`}
-                  >
-                    <span className={`px-1.5 py-0.5 rounded text-[11px] font-extrabold border ${cBatch.pillClass}`}>
-                      #{c.srNo}
-                    </span>
-                    <span className="text-[11px] font-bold tabular-nums">
-                      {subCount}/3
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+      <section className="gala-surface rounded-2xl p-5 sm:p-6 space-y-5 border-2 border-amber-400/50">
+        <div className="text-center space-y-1 border-b border-white/10 pb-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <Mic className="w-3.5 h-3.5" />
+            {isIntro
+              ? 'Primary Round 2 • 2-Minute LED Heart Timer'
+              : 'Primary Round 4 • 2-Minute LED Heart Timer'}
           </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+            {isIntro ? 'R2: Introduction — Stage Timer' : 'R4: Hunar / Talent — Stage Timer'}
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
+            {isIntro
+              ? 'Full 2-Minute (02:00) LED Heart Countdown Backdrop for the stage LED screen.'
+              : 'Full 2-Minute (02:00) LED Heart Countdown Backdrop for Hunar / Talent on the stage LED screen.'}
+          </p>
+        </div>
 
+        <div className="max-w-xl mx-auto">
           <LedHeartTimerCard
             key={`${roundId}-led-timer`}
-            title={isIntro ? 'R2 Introduction • 2-Min Heart' : 'R4 Hunar/Talent • 2-Min Heart'}
+            title={isIntro ? 'R2 Introduction • 2-Min Heart' : 'R4 Hunar / Talent • 2-Min Heart'}
             clockLabel="2-Min Clock"
             durationMs={120_000}
             startOffsetSec={0}
@@ -341,8 +191,8 @@ export const StageHub: React.FC<StageHubProps> = ({
             resetButtonLabel="Reset"
             subtitle={
               isIntro
-                ? 'LED Heart 02:00 → 00:00 • Introduction'
-                : 'LED Heart 02:00 → 00:00 • Hunar / Talent'
+                ? 'LED Heart 02:00 → 00:00 • Introduction Backdrop'
+                : 'LED Heart 02:00 → 00:00 • Hunar / Talent Backdrop'
             }
           />
         </div>
