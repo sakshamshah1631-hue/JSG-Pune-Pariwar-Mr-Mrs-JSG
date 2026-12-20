@@ -117,7 +117,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   const [timerMs, setTimerMs] = useState<number>(GK_DURATION_MS);
   const [timerPhase, setTimerPhase] = useState<'idle' | 'running' | 'paused' | 'ended'>('idle');
   const [videoCorner, setVideoCorner] = useState<'right' | 'left'>('right');
-  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(false);
 
   const [showPptsModal, setShowPptsModal] = useState(false);
   const [pptFilter, setPptFilter] = useState('');
@@ -229,6 +229,16 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
   }, [videoMuted]);
 
   useEffect(() => {
+    return () => {
+      try {
+        videoRef.current?.pause();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (timerPhase !== 'running') {
       lastTickRef.current = null;
       return;
@@ -249,22 +259,32 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
     return () => window.clearInterval(id);
   }, [timerPhase]);
 
-  const handleStartTimer = () => {
+  const handleStartTimer = async () => {
     if (timerPhase === 'ended' || timerMsRef.current <= 0) {
       timerMsRef.current = GK_DURATION_MS;
       setTimerMs(GK_DURATION_MS);
       if (videoRef.current) videoRef.current.currentTime = VIDEO_START_OFFSET_SEC;
     }
     setTimerPhase('running');
-    if (videoRef.current) {
+    const v = videoRef.current;
+    if (v) {
       const targetSec =
         VIDEO_START_OFFSET_SEC + Math.max(0, (GK_DURATION_MS - timerMsRef.current) / 1000);
-      if (Math.abs(videoRef.current.currentTime - targetSec) > 0.6) {
-        videoRef.current.currentTime = targetSec;
+      if (Math.abs(v.currentTime - targetSec) > 0.6) {
+        v.currentTime = targetSec;
       }
-      void videoRef.current.play().catch(() => {
-        // Autoplay policy fallback — timer still runs reliably
-      });
+      try {
+        v.muted = videoMuted;
+        await v.play();
+      } catch {
+        try {
+          v.muted = true;
+          setVideoMuted(true);
+          await v.play();
+        } catch {
+          // Autoplay policy fallback — timer still runs reliably
+        }
+      }
     }
   };
 

@@ -132,6 +132,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   const lastSyncVersionRef = useRef<number>(0);
   const suppressScrollPushRef = useRef<boolean>(false);
   const scrollThrottleTimerRef = useRef<number | null>(null);
+  const lastSentScrollPctRef = useRef<number>(-1);
 
   const phaseRef = useRef(roundPhase);
   phaseRef.current = roundPhase;
@@ -282,9 +283,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         }
       }
 
-      // Mirror scroll cleanly on connected Admin laptop
+      // Mirror scroll cleanly on connected Admin laptop (instant without smooth-scroll echo loop)
       if (typeof incoming.scrollPercent === 'number' && !isInitialHydration) {
         suppressScrollPushRef.current = true;
+        lastSentScrollPctRef.current = incoming.scrollPercent;
         const maxDocScroll = Math.max(
           0,
           document.documentElement.scrollHeight - window.innerHeight
@@ -292,12 +294,12 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         if (maxDocScroll > 0) {
           window.scrollTo({
             top: Math.round((incoming.scrollPercent / 100) * maxDocScroll),
-            behavior: 'smooth',
+            behavior: 'auto',
           });
         }
         window.setTimeout(() => {
           suppressScrollPushRef.current = false;
-        }, 250);
+        }, 450);
       }
 
       if (!isInitialHydration && incoming.lastActionLabel) {
@@ -358,6 +360,8 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           document.documentElement.scrollHeight - window.innerHeight
         );
         const pct = Math.max(0, Math.min(100, Math.round((window.scrollY / maxDocScroll) * 100)));
+        if (pct === lastSentScrollPctRef.current) return;
+        lastSentScrollPctRef.current = pct;
         void apiSyncRapidFireLive({
           originClientId: clientId,
           scrollPercent: pct,
