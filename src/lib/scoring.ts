@@ -83,16 +83,16 @@ export function getDraftRoundScore(entry: RoundSubmissionEntry, roundId: RoundId
 }
 
 export function getCoupleGroupIndex(srNo: number): 1 | 2 | 3 {
-  if (srNo <= 7) return 1;
-  if (srNo <= 16) return 2;
+  if (srNo <= 8) return 1;
+  if (srNo <= 17) return 2;
   return 3;
 }
 
 /**
  * Selects exact Top 10 Grand Finale Toppers balanced across 3 Age Groups:
- * - 1 to 7 (Below 45, Fluorescent): Top 3
- * - 8 to 16 (46 to 54, Red): Top 4
- * - 17 to 22 (55+, Blue): Top 3
+ * - 1 to 8 (Below 45, Fluorescent): Top 3
+ * - 9 to 17 (46 to 54, Red): Top 4
+ * - 18 to 23 (55+, Blue): Top 3
  */
 export function getEffectiveTop10CoupleNos(state: EventState): number[] {
   if (state.top10Locked && Array.isArray(state.top10CoupleNos) && state.top10CoupleNos.length > 0) {
@@ -439,20 +439,20 @@ export function getCoupleBatchStyle(srNo: number): {
   cardBorderClass: string;
   rowAccentClass: string;
 } {
-  if (srNo <= 7) {
+  if (srNo <= 8) {
     return {
       groupIndex: 1,
-      batchLabel: 'Below 45 • Fluorescent (1–7)',
+      batchLabel: 'Below 45 • Fluorescent (1–8)',
       pillClass:
         'bg-[#CCFF00]/20 text-[#D9FF33] border-[#CCFF00] shadow-[0_0_12px_rgba(204,255,0,0.3)]',
       cardBorderClass: 'border-[#CCFF00]/60',
       rowAccentClass: 'border-l-4 border-l-[#CCFF00]',
     };
   }
-  if (srNo <= 16) {
+  if (srNo <= 17) {
     return {
       groupIndex: 2,
-      batchLabel: '46 to 54 • Red (8–16)',
+      batchLabel: '46 to 54 • Red (9–17)',
       pillClass:
         'bg-red-600/25 text-red-300 border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.28)]',
       cardBorderClass: 'border-red-500/60',
@@ -461,7 +461,7 @@ export function getCoupleBatchStyle(srNo: number): {
   }
   return {
     groupIndex: 3,
-    batchLabel: '55 & Above • Blue (17–22)',
+    batchLabel: '55 & Above • Blue (18–23)',
     pillClass:
       'bg-blue-600/25 text-blue-300 border-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.28)]',
     cardBorderClass: 'border-blue-400/60',

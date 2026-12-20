@@ -885,7 +885,7 @@ export const GkQuizStage: React.FC<GkQuizStageProps> = ({
           </div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#FFE882] mt-1">
             {availableGkCouples.length === 0
-              ? 'Combined GK & Logic Quiz — All 22 Couples Submitted'
+              ? 'Combined GK & Logic Quiz — All 23 Couples Submitted'
               : `Combined GK & Logic Quiz — Couple #${selectedCoupleNo} (${availableGkCouples.length} Remaining)`}
           </h2>
         </div>

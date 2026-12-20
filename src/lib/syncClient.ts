@@ -12,7 +12,7 @@ import {
 } from '../types/event';
 import { createEmptyEntry, getCoupleGroupIndex } from './scoring';
 
-const STORAGE_KEY = 'jsg_pune_mr_mrs_live_state_v4';
+const STORAGE_KEY = 'jsg_pune_mr_mrs_live_state_v5';
 const TOKEN_KEY_PREFIX = 'jsg_pune_token_';
 const CLIENT_ID_KEY = 'jsg_pune_rapidfire_client_id';
 
@@ -91,7 +91,7 @@ export function createFallbackInitialState(): EventState {
     }
   }
 
-  const defaultTop10 = [1, 2, 3, 8, 9, 10, 11, 17, 18, 19];
+  const defaultTop10 = [1, 2, 3, 9, 10, 11, 12, 18, 19, 20];
   const topSet = new Set(defaultTop10);
   const audienceBoard: AudienceCoupleBoardRow[] = couples.map((c) => ({
     srNo: c.srNo,
@@ -176,7 +176,13 @@ export function loadLocalCache(): EventState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createFallbackInitialState();
     const parsed = JSON.parse(raw);
-    if (parsed.schemaVersion !== 3) return createFallbackInitialState();
+    if (
+      parsed.schemaVersion !== 3 ||
+      !Array.isArray(parsed.couples) ||
+      parsed.couples.length !== DEFAULT_COUPLE_COUNT
+    ) {
+      return createFallbackInitialState();
+    }
     const base = createFallbackInitialState();
     return {
       ...base,

@@ -30,21 +30,22 @@ const OFFICIAL_COUPLE_NAMES = {
   5: 'Suraj Bharat Shah & Tejaswini Shah',
   6: 'Pratik Devendra Mehta & Bhakti Pratik Mehta',
   7: 'Amit Jain & Sapna Jain',
-  8: 'Sachin Khivansara & Shital Khivansara',
-  9: 'Sagar Dilip Mehta & Swati Sagar Mehta',
-  10: 'Tanmay Ajit Shah & Sushmita Shah',
-  11: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
-  12: 'Arun Rathod & Ashika Rathod',
-  13: 'Rahul Kataria & Alpana Kataria',
-  14: 'Sanjay Oswal & Amruta Oswal',
-  15: 'Bipin Bora & Smita Bora',
-  16: 'Abhay Gandhi & Poornima Gandhi',
-  17: 'Pradeep Mehta & Priti Mehta',
-  18: 'Sachin Shah & Reshma Sachin Shah',
-  19: 'Mahesh R. Shah & Kanchan M. Shah',
-  20: 'Shewantilal Oswal & Bharati Oswal',
-  21: 'Anup Shah & Swati Shah',
-  22: 'Suhas R. Shah & Sunila Suhas Shah',
+  8: 'Dhanpal Bhandari & Anju Bhandari',
+  9: 'Sachin Khivansara & Shital Khivansara',
+  10: 'Sagar Dilip Mehta & Swati Sagar Mehta',
+  11: 'Tanmay Ajit Shah & Sushmita Shah',
+  12: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
+  13: 'Arun Rathod & Ashika Rathod',
+  14: 'Rahul Kataria & Alpana Kataria',
+  15: 'Sanjay Oswal & Amruta Oswal',
+  16: 'Bipin Bora & Smita Bora',
+  17: 'Abhay Gandhi & Poornima Gandhi',
+  18: 'Pradeep Mehta & Priti Mehta',
+  19: 'Sachin Shah & Reshma Sachin Shah',
+  20: 'Mahesh R. Shah & Kanchan M. Shah',
+  21: 'Shewantilal Oswal & Bharati Oswal',
+  22: 'Anup Shah & Swati Shah',
+  23: 'Suhas R. Shah & Sunila Suhas Shah',
 };
 
 const JUDGE_NAMES = {
@@ -58,9 +59,9 @@ const COMBO_ROUND_IDS = ['rampWalk', 'introduction', 'gkQuiz'];
 const ALWAYS_OPEN_ROUNDS = ['gkQuiz', 'rapidFire'];
 
 const AGE_GROUPS = [
-  { id: 1, min: 1, max: 7, quota: 3 },
-  { id: 2, min: 8, max: 16, quota: 4 },
-  { id: 3, min: 17, max: 22, quota: 3 },
+  { id: 1, min: 1, max: 8, quota: 3 },
+  { id: 2, min: 9, max: 17, quota: 4 },
+  { id: 3, min: 18, max: 23, quota: 3 },
 ];
 
 const CRITERIA = {
@@ -92,7 +93,7 @@ const ROUNDS_ORDER = [
 ];
 
 const VALID_STATUSES = ['completed', 'live', 'upcoming'];
-const TOTAL_COUPLES = 22;
+const TOTAL_COUPLES = 23;
 
 function ensureSecret() {
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim()) {
@@ -162,7 +163,7 @@ function createInitialState() {
   }
   return {
     schemaVersion: 3,
-    coupleLimitApplied: 22,
+    coupleLimitApplied: TOTAL_COUPLES,
     version: 1,
     updatedAt: new Date().toISOString(),
     eventTitle: 'MR. & MRS. JSG JODI NO. 1',
@@ -205,7 +206,7 @@ function createInitialState() {
     },
     allRoundsUnlocked: false,
     surpriseElementEnabled: false,
-    top10CoupleNos: [1, 2, 3, 8, 9, 10, 11, 17, 18, 19],
+    top10CoupleNos: [1, 2, 3, 9, 10, 11, 12, 18, 19, 20],
     top10Locked: false,
     hideRanksOnViewer: false,
     usedQuizQuestionIds: [],
@@ -240,12 +241,16 @@ function loadState() {
       return init;
     }
     const base = createInitialState();
+    const rawCouples = Array.isArray(parsed.couples)
+      ? parsed.couples.filter((c) => Number(c.srNo) >= 1 && Number(c.srNo) <= TOTAL_COUPLES)
+      : [];
+    const bySr = new Map(rawCouples.map((c) => [Number(c.srNo), c]));
+    const normalizedCouples = base.couples.map((bc) => bySr.get(bc.srNo) || bc);
     const merged = {
       ...base,
       ...parsed,
-      couples: Array.isArray(parsed.couples)
-        ? parsed.couples.filter((c) => Number(c.srNo) >= 1 && Number(c.srNo) <= 22)
-        : base.couples,
+      coupleLimitApplied: TOTAL_COUPLES,
+      couples: normalizedCouples,
       roundStatuses: { ...base.roundStatuses, ...(parsed.roundStatuses || {}) },
       enabledRounds: {
         ...base.enabledRounds,
@@ -338,12 +343,12 @@ function snapTenTable(field, raw) {
 }
 
 function getAgeGroupIndex(srNo) {
-  if (srNo <= 7) return 1;
-  if (srNo <= 16) return 2;
+  if (srNo <= 8) return 1;
+  if (srNo <= 17) return 2;
   return 3;
 }
 
-/** Category-Balanced Top 10 Selection: Top 3 (1-7) + Top 4 (8-16) + Top 3 (17-22) */
+/** Category-Balanced Top 10 Selection: Top 3 (1-8) + Top 4 (9-17) + Top 3 (18-23) */
 function getEffectiveTop10(state) {
   if (state.top10Locked && Array.isArray(state.top10CoupleNos) && state.top10CoupleNos.length > 0) {
     return state.top10CoupleNos;
@@ -785,7 +790,7 @@ function generateCsvReport() {
 
   for (const couple of currentState.couples) {
     const grpLabel =
-      couple.srNo <= 7 ? 'Below 45 (Fluorescent)' : couple.srNo <= 16 ? '46-54 (Red)' : '55+ (Blue)';
+      couple.srNo <= 8 ? 'Below 45 (Fluorescent)' : couple.srNo <= 17 ? '46-54 (Red)' : '55+ (Blue)';
     const isTop10 = top10Set.has(couple.srNo);
     const displayName =
       couple.name || (isTop10 ? OFFICIAL_COUPLE_NAMES[couple.srNo] : '') || `Couple #${couple.srNo}`;
@@ -1483,6 +1488,46 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Invalid couple op' });
       }
 
+      if (action === 'reset-all-scores') {
+        if (body?.confirmStep1 !== true || body?.confirmStep2 !== true) {
+          return sendJson(res, 400, {
+            error: 'Both confirmations (1/2 and 2/2) are required before resetting the website.',
+          });
+        }
+        if (String(body?.passcode || '') !== PASSCODES.admin) {
+          return sendJson(res, 403, {
+            error: 'Incorrect Exclusive Admin Password! Website scores were NOT reset.',
+          });
+        }
+        const prevVersion = Number(currentState.version || 1);
+        currentState = createInitialState();
+        currentState.version = prevVersion;
+        rapidFireLive = {
+          syncVersion: rapidFireLive.syncVersion + 1,
+          serverNowMs: Date.now(),
+          originClientId: 'server-reset',
+          selectedCoupleNo: 1,
+          roundPhase: 'idle',
+          finishReason: null,
+          turnRemainingMs: 120_000,
+          qRemainingMs: 30_000,
+          currentQuestionId: null,
+          answeredCurrent: false,
+          selectedOptionIdx: null,
+          timedOutCurrent: false,
+          turnEntries: [],
+          turnSubmitted: false,
+          videoCorner: 'right',
+          shuffleDraw: true,
+          scrollPercent: 0,
+          lastActionLabel: '💀 Website Reset Brand New',
+          lastActionAtMs: Date.now(),
+        };
+        touchAndSave();
+        broadcastRapidFireLive();
+        return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
+      }
+
       return sendJson(res, 400, { error: 'Unknown admin endpoint' });
     } catch (e) {
       return sendJson(res, 400, { error: e.message });
@@ -1547,5 +1592,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`JSG Event Live Sync Server v3 running on http://localhost:${PORT} (22 couples, 3+4+3 Toppers)`);
+  console.log(`JSG Event Live Sync Server v3 running on http://localhost:${PORT} (23 couples, 3+4+3 Toppers)`);
 });

@@ -157,7 +157,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               {EVENT_LEADERSHIP.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-              Live progress across <strong className="text-white">22 Couples</strong> in 3 age categories.
+              Live progress across <strong className="text-white">23 Couples</strong> in 3 age categories.
               Each couple enters for <strong className="text-amber-300">R1 Ramp Walk → R2 Intro → R3 GK Quiz</strong>,
               followed by <strong className="text-white">R4 Hunar / Talent</strong>, age-group <strong className="text-white">R5 Couple Games</strong>,
               and the <strong className="text-emerald-300">Exclusive Top 10 Grand Finale (3 + 4 + 3 Toppers)</strong>.
@@ -220,7 +220,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               <span className="w-4 h-4 rounded-full bg-[#CCFF00] shadow-[0_0_10px_#CCFF00] shrink-0" />
               <div>
                 <div className="text-xs sm:text-sm font-extrabold text-[#D9FF33]">Below 45 Years • Fluorescent</div>
-                <div className="text-[11px] text-slate-200">Serial Nos. #1 to #7</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #1 to #8</div>
               </div>
             </div>
             <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-[#CCFF00]/15 border border-[#CCFF00]/40 text-[11px] whitespace-nowrap">
@@ -235,7 +235,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               <span className="w-4 h-4 rounded-full bg-red-500 shadow-[0_0_10px_#EF4444] shrink-0" />
               <div>
                 <div className="text-xs sm:text-sm font-extrabold text-red-300">46 to 54 Years • Red</div>
-                <div className="text-[11px] text-slate-200">Serial Nos. #8 to #16</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #9 to #17</div>
               </div>
             </div>
             <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-400/40 text-[11px] whitespace-nowrap">
@@ -250,7 +250,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
               <span className="w-4 h-4 rounded-full bg-blue-500 shadow-[0_0_10px_#3B82F6] shrink-0" />
               <div>
                 <div className="text-xs sm:text-sm font-extrabold text-blue-300">55 Years &amp; Above • Blue</div>
-                <div className="text-[11px] text-slate-200">Serial Nos. #17 to #22</div>
+                <div className="text-[11px] text-slate-200">Serial Nos. #18 to #23</div>
               </div>
             </div>
             <div className="self-start sm:self-center ml-7 sm:ml-0 px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/40 text-[11px] whitespace-nowrap">
@@ -304,7 +304,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
         {/* Stage 1: Primary */}
         <div className="space-y-1.5">
           <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-            Stage 1 — Primary Selection (22 Couples)
+            Stage 1 — Primary Selection (23 Couples)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             {primaryRounds.map((round) => {
@@ -422,7 +422,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <Users className="w-5 h-5 text-amber-400" />
-                Primary Selection Table (#1–#22)
+                Primary Selection Table (#1–#23)
               </h2>
               <p className="text-xs text-slate-300">
                 Displays Primary Rounds (R1–R5) only. Qualifying Toppers (3 + 4 + 3 = 10) advance to the separate Exclusive Grand Finale table.
@@ -449,7 +449,7 @@ export const ViewersPanel: React.FC<ViewersPanelProps> = ({ state }) => {
                     ageGroupFilter === 0 ? 'bg-amber-400 text-slate-950' : 'text-slate-300'
                   }`}
                 >
-                  All (1–22)
+                  All (1–23)
                 </button>
                 {AGE_GROUPS.map((g) => (
                   <button

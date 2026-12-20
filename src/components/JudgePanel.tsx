@@ -268,7 +268,7 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                     </span>
                   ) : (
                     <>
-                      Sequential order <strong className="text-amber-300">#1 → #2 → ... → #22</strong> • 10-table marks • Submit unlocks next
+                      Sequential order <strong className="text-amber-300">#1 → #2 → ... → #23</strong> • 10-table marks • Submit unlocks next
                     </>
                   )}
                 </span>
@@ -415,7 +415,7 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
         </section>
       ) : (
         <>
-          {/* Filter Toolbar (with 3 Age Groups: 1-7 Fluorescent, 8-16 Red, 17-22 Blue) */}
+          {/* Filter Toolbar (with 3 Age Groups: 1-8 Fluorescent, 9-17 Red, 18-23 Blue) */}
           <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -437,7 +437,7 @@ export const JudgePanel: React.FC<JudgePanelProps> = ({
                     ageGroupFilter === 0 ? 'bg-amber-400 text-slate-950' : 'text-slate-300'
                   }`}
                 >
-                  All 1–22
+                  All 1–23
                 </button>
                 {AGE_GROUPS.map((g) => (
                   <button

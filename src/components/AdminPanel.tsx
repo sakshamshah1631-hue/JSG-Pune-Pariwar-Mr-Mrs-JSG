@@ -88,6 +88,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showFullResetGkBox, setShowFullResetGkBox] = useState(false);
   const [fullResetGkPass, setFullResetGkPass] = useState('');
   const [fullResetGkErr, setFullResetGkErr] = useState<string | null>(null);
+  const [resetAllStep, setResetAllStep] = useState<0 | 1 | 2 | 3>(0);
+  const [resetAllPass, setResetAllPass] = useState('');
+  const [resetAllErr, setResetAllErr] = useState<string | null>(null);
+  const [resetAllBusy, setResetAllBusy] = useState(false);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const roundMeta = activeRounds.find((r) => r.id === inspectRoundId) ?? activeRounds[0];
@@ -274,13 +278,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {/* Switch Audience View Between Primary Table (22) & Exclusive Grand Finale Table (Top 10 Only) */}
+                {/* Switch Audience View Between Primary Table (23) & Exclusive Grand Finale Table (Top 10 Only) */}
                 <div className="inline-flex rounded-xl bg-[#030A26] p-1 border border-amber-400/40 text-xs">
                   <button
                     type="button"
                     onClick={async () => {
                       await onAdminAction('audience-table-mode', { mode: 'primary' });
-                      notify('Audience screen switched to Primary Selection Table (#1–#22).');
+                      notify('Audience screen switched to Primary Selection Table (#1–#23).');
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold transition ${
                       state.audienceTableMode === 'primary'
@@ -715,7 +719,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               )}
             </div>
 
-            {/* Category Balanced Top 10 Card: 3 (1-7) + 4 (8-16) + 3 (17-22) */}
+            {/* Category Balanced Top 10 Card: 3 (1-8) + 4 (9-17) + 3 (18-23) */}
             <div className="gala-surface rounded-2xl p-4 sm:p-5 space-y-3 border border-emerald-400/35">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-white flex items-center gap-2 text-sm sm:text-base">
@@ -764,6 +768,156 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 })}
               </div>
             </div>
+          </section>
+
+          {/* Exclusive Danger Zone: Whole-Website Reset Scores (2 Confirmations + Exclusive Admin Password) */}
+          <section className="gala-surface rounded-2xl p-4 sm:p-5 border-2 border-red-500/75 bg-red-950/20 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-red-300 flex items-center gap-2 text-sm sm:text-base">
+                  <span>💀</span>
+                  Danger Zone — Make Website Brand New
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Permanently clears all 23 couples&apos; scores across every round, drafts, edit history, GK/Rapid Fire pools, and Top 10 locks. Requires 2 confirmations + Exclusive Admin Password.
+                </p>
+              </div>
+
+              {resetAllStep === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetAllStep(1);
+                    setResetAllPass('');
+                    setResetAllErr(null);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 border-2 border-red-300/80 text-white font-extrabold text-sm shadow-[0_0_18px_rgba(239,68,68,0.45)] transition shrink-0 cursor-pointer"
+                >
+                  <span>💀</span>
+                  Reset Scores
+                </button>
+              )}
+            </div>
+
+            {resetAllStep === 1 && (
+              <div className="rounded-xl p-4 bg-[#0B0410] border-2 border-red-500/80 space-y-3">
+                <div className="text-xs sm:text-sm font-extrabold text-red-200">
+                  💀 Confirmation 1 of 2 — Are you sure you want to reset ALL scores and make the entire website brand new?
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetAllStep(2)}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs cursor-pointer"
+                  >
+                    Yes, Confirm (1/2) →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetAllStep(0);
+                      setResetAllErr(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {resetAllStep === 2 && (
+              <div className="rounded-xl p-4 bg-[#140509] border-2 border-red-400 space-y-3">
+                <div className="text-xs sm:text-sm font-extrabold text-red-200">
+                  💀 Confirmation 2 of 2 (Final Warning) — Every judge submission, stage quiz record, question pool, and edit history entry will be permanently erased. Continue?
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetAllStep(3);
+                      setResetAllPass('');
+                      setResetAllErr(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 border border-white/40 text-white font-extrabold text-xs cursor-pointer"
+                  >
+                    Yes, Confirm Again (2/2) →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetAllStep(0);
+                      setResetAllErr(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {resetAllStep === 3 && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setResetAllErr(null);
+                  setResetAllBusy(true);
+                  const res = await onAdminAction('reset-all-scores', {
+                    confirmStep1: true,
+                    confirmStep2: true,
+                    passcode: resetAllPass,
+                  });
+                  setResetAllBusy(false);
+                  if (!res.ok) {
+                    setResetAllErr(res.error || 'Incorrect Exclusive Admin Password!');
+                    return;
+                  }
+                  setResetAllStep(0);
+                  setResetAllPass('');
+                  setEditingTarget(null);
+                  setInspectRoundId('rampWalk');
+                  notify('💀 Website Reset Complete! All scores, pools, and history wiped — brand new!');
+                }}
+                className="rounded-xl p-4 bg-[#170408] border-2 border-red-400 space-y-2.5"
+              >
+                <div className="text-xs sm:text-sm font-extrabold text-red-200">
+                  💀 Step 3 of 3 — Enter Exclusive Admin Password to Reset Whole Website Brand New:
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="password"
+                    autoFocus
+                    value={resetAllPass}
+                    onChange={(e) => setResetAllPass(e.target.value)}
+                    placeholder="Enter Exclusive Admin password..."
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-[#040B27] border border-red-400/70 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-red-300"
+                  />
+                  <button
+                    type="submit"
+                    disabled={resetAllBusy}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 border border-red-300 text-white font-extrabold text-xs disabled:opacity-60 cursor-pointer"
+                  >
+                    <span>💀</span>
+                    {resetAllBusy ? 'Resetting...' : 'Verify Password & Reset Scores'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetAllStep(0);
+                      setResetAllPass('');
+                      setResetAllErr(null);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {resetAllErr && (
+                  <div className="text-xs font-extrabold text-red-300">{resetAllErr}</div>
+                )}
+              </form>
+            )}
           </section>
 
           {/* Pending Verifier & Silent Editor Matrix */}

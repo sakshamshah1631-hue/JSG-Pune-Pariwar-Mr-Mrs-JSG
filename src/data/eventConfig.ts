@@ -270,42 +270,42 @@ export const EVENT_LEADERSHIP = {
 
 export const PRIMARY_MAX_PER_JUDGE = 1100;
 export const PRIMARY_MAX_COMBINED = 3300;
-export const DEFAULT_COUPLE_COUNT = 22;
+export const DEFAULT_COUPLE_COUNT = 23;
 
 export const AGE_GROUPS = [
   {
     id: 1 as const,
-    label: 'Below 45 Years • Fluorescent (#1–#7)',
-    shortLabel: '1–7 Fluorescent',
+    label: 'Below 45 Years • Fluorescent (#1–#8)',
+    shortLabel: '1–8 Fluorescent',
     ageScaleText: 'Below 45 Years',
     colorName: 'Fluorescent',
     topperQuota: 3, // Top 3 -> 1 Winner + 1 Runner-Up
     min: 1,
-    max: 7,
+    max: 8,
   },
   {
     id: 2 as const,
-    label: '46 to 54 Years • Red (#8–#16)',
-    shortLabel: '8–16 Red',
+    label: '46 to 54 Years • Red (#9–#17)',
+    shortLabel: '9–17 Red',
     ageScaleText: '46 to 54 Years',
     colorName: 'Red',
     topperQuota: 4, // Top 4 -> 1 Winner + 1 Runner-Up
-    min: 8,
-    max: 16,
+    min: 9,
+    max: 17,
   },
   {
     id: 3 as const,
-    label: '55 Years & Above • Blue (#17–#22)',
-    shortLabel: '17–22 Blue',
+    label: '55 Years & Above • Blue (#18–#23)',
+    shortLabel: '18–23 Blue',
     ageScaleText: '55 Years & Above',
     colorName: 'Blue',
     topperQuota: 3, // Top 3 -> 1 Winner + 1 Runner-Up
-    min: 17,
-    max: 22,
+    min: 18,
+    max: 23,
   },
 ];
 
-// Official Couple Roster (Sr.No. #1–#22) revealed automatically after Primary rounds in the Grand Finale
+// Official Couple Roster (Sr.No. #1–#23) revealed automatically after Primary rounds in the Grand Finale
 export const OFFICIAL_COUPLE_NAMES: Record<number, string> = {
   1: 'Rajat Kumat & Surekha Kumat',
   2: 'Shreyas Shah & Monika Shah',
@@ -314,19 +314,20 @@ export const OFFICIAL_COUPLE_NAMES: Record<number, string> = {
   5: 'Suraj Bharat Shah & Tejaswini Shah',
   6: 'Pratik Devendra Mehta & Bhakti Pratik Mehta',
   7: 'Amit Jain & Sapna Jain',
-  8: 'Sachin Khivansara & Shital Khivansara',
-  9: 'Sagar Dilip Mehta & Swati Sagar Mehta',
-  10: 'Tanmay Ajit Shah & Sushmita Shah',
-  11: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
-  12: 'Arun Rathod & Ashika Rathod',
-  13: 'Rahul Kataria & Alpana Kataria',
-  14: 'Sanjay Oswal & Amruta Oswal',
-  15: 'Bipin Bora & Smita Bora',
-  16: 'Abhay Gandhi & Poornima Gandhi',
-  17: 'Pradeep Mehta & Priti Mehta',
-  18: 'Sachin Shah & Reshma Sachin Shah',
-  19: 'Mahesh R. Shah & Kanchan M. Shah',
-  20: 'Shewantilal Oswal & Bharati Oswal',
-  21: 'Anup Shah & Swati Shah',
-  22: 'Suhas R. Shah & Sunila Suhas Shah',
+  8: 'Dhanpal Bhandari & Anju Bhandari',
+  9: 'Sachin Khivansara & Shital Khivansara',
+  10: 'Sagar Dilip Mehta & Swati Sagar Mehta',
+  11: 'Tanmay Ajit Shah & Sushmita Shah',
+  12: 'Ashok Keshavlal Oswal & Pooja Ashok Oswal',
+  13: 'Arun Rathod & Ashika Rathod',
+  14: 'Rahul Kataria & Alpana Kataria',
+  15: 'Sanjay Oswal & Amruta Oswal',
+  16: 'Bipin Bora & Smita Bora',
+  17: 'Abhay Gandhi & Poornima Gandhi',
+  18: 'Pradeep Mehta & Priti Mehta',
+  19: 'Sachin Shah & Reshma Sachin Shah',
+  20: 'Mahesh R. Shah & Kanchan M. Shah',
+  21: 'Shewantilal Oswal & Bharati Oswal',
+  22: 'Anup Shah & Swati Shah',
+  23: 'Suhas R. Shah & Sunila Suhas Shah',
 };
