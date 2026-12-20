@@ -960,17 +960,17 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </select>
           </div>
 
-          <div className="px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[92px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Questions</div>
-            <div className="text-sm font-extrabold text-amber-300 tabular-nums">
+            <div className="text-sm font-extrabold text-amber-300 tabular-nums whitespace-nowrap">
               {turnEntries.length} / {MAX_QUESTIONS_PER_TURN}
             </div>
           </div>
 
-          <div className="px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[88px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Skips Left</div>
             <div
-              className={`text-sm font-extrabold tabular-nums ${
+              className={`text-sm font-extrabold tabular-nums whitespace-nowrap ${
                 skipsRemaining === 0 ? 'text-red-300' : 'text-sky-300'
               }`}
             >
@@ -978,10 +978,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
             </div>
           </div>
 
-          <div className="px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
+          <div className="min-w-[148px] px-2.5 py-1 rounded-lg bg-[#030A26] border border-white/15">
             <div className="text-[10px] font-bold uppercase text-slate-400">Tally (+100/-50)</div>
             <div
-              className={`text-sm font-extrabold tabular-nums ${
+              className={`text-sm font-extrabold tabular-nums whitespace-nowrap ${
                 perJudgeTurnDelta >= 0 ? 'text-emerald-300' : 'text-red-300'
               }`}
             >
@@ -993,9 +993,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${
               mirrorConnected
                 ? 'bg-emerald-950/75 border-emerald-400/50 text-emerald-200'
                 : 'bg-amber-950/75 border-amber-400/50 text-amber-200'
@@ -1012,7 +1012,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               setVideoCorner(next);
               void pushLiveMirror({ videoCorner: next }, `Moved video to ${next} corner`);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-amber-400/35 text-xs font-semibold text-white hover:border-amber-400"
+            className="min-w-[106px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-amber-400/35 text-xs font-semibold text-white hover:border-amber-400 whitespace-nowrap"
           >
             <ArrowLeftRight className="w-3.5 h-3.5 text-amber-300" />
             Video: {videoCorner === 'right' ? 'Right' : 'Left'}
@@ -1021,7 +1021,7 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           <button
             type="button"
             onClick={() => setShowBankModal(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-sky-400/45 text-xs font-semibold text-sky-200 hover:border-sky-300"
+            className="min-w-[126px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#081A5C] border border-sky-400/45 text-xs font-semibold text-sky-200 hover:border-sky-300 tabular-nums whitespace-nowrap"
           >
             <BookOpen className="w-3.5 h-3.5" />
             PPT ({120 - usedSet.size} Left)
@@ -1029,28 +1029,30 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
         </div>
       </div>
 
-      {/* Live Multi-Device Click/Scroll Notification */}
-      {mirrorNotice && (
-        <div
-          role="status"
-          className="rounded-xl px-4 py-2 bg-sky-950/90 border border-sky-400/70 text-sky-100 text-xs font-bold flex items-center gap-2 shadow"
-        >
-          <MonitorSmartphone className="w-4 h-4 text-sky-300 shrink-0 animate-pulse" />
-          <span>Synced Action: {mirrorNotice}</span>
-        </div>
-      )}
-
-      {syncError && (
-        <div className="rounded-xl px-4 py-2.5 bg-red-950/85 border border-red-400/60 text-xs text-red-100 font-semibold flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-300 shrink-0" />
-          {syncError}
-        </div>
-      )}
-
-      {savedNotification && (
-        <div className="rounded-xl px-4 py-2.5 bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 text-xs sm:text-sm font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          {savedNotification}
+      {/* Non-shifting Floating Status Toasts (never pushes quiz card or buttons up/down) */}
+      {(mirrorNotice || syncError || savedNotification) && (
+        <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2 max-w-md pointer-events-none">
+          {mirrorNotice && (
+            <div
+              role="status"
+              className="rounded-xl px-4 py-2 bg-sky-950/95 border border-sky-400/80 text-sky-100 text-xs font-bold flex items-center gap-2 shadow-2xl"
+            >
+              <MonitorSmartphone className="w-4 h-4 text-sky-300 shrink-0 animate-pulse" />
+              <span>Synced Action: {mirrorNotice}</span>
+            </div>
+          )}
+          {syncError && (
+            <div className="rounded-xl px-4 py-2.5 bg-red-950/95 border border-red-400/80 text-xs text-red-100 font-semibold flex items-center gap-2 shadow-2xl">
+              <AlertTriangle className="w-4 h-4 text-red-300 shrink-0" />
+              {syncError}
+            </div>
+          )}
+          {savedNotification && (
+            <div className="rounded-xl px-4 py-2.5 bg-emerald-950/95 border border-emerald-400/80 text-emerald-200 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-2xl">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              {savedNotification}
+            </div>
+          )}
         </div>
       )}
 
@@ -1112,20 +1114,23 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
       ) : (
         <div className="gala-surface rounded-2xl p-3.5 sm:p-4 space-y-3 border-2 border-amber-400/50">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 font-bold">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 font-bold tabular-nums">
                 Final Round • Turn Q{questionSlotDisplay} / {MAX_QUESTIONS_PER_TURN}
               </span>
               <span className="px-2.5 py-0.5 rounded-md bg-[#040B27] border border-white/15 text-slate-200 font-semibold">
                 {CATEGORY_LABEL[currentQuestion.category]}
               </span>
+              <span className="px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-200 font-bold">
+                Always Open • Random Only
+              </span>
             </div>
-            <span className="font-bold text-amber-300">
+            <span className="font-bold text-amber-300 tabular-nums whitespace-nowrap">
               PPT Q{currentQuestion.id} / 120 • +100 Right / -50 Wrong
             </span>
           </div>
 
-          <div className="rounded-2xl p-3.5 bg-[#072282] border-2 border-amber-400 text-center space-y-1.5 shadow-inner">
+          <div className="rounded-2xl p-3.5 min-h-[112px] sm:min-h-[120px] flex flex-col justify-center bg-[#072282] border-2 border-amber-400 text-center space-y-1.5 shadow-inner">
             <h2 className="text-base sm:text-lg font-extrabold text-white leading-snug">
               <span className="text-amber-400 mr-2">Q{currentQuestion.id}.</span>
               {currentQuestion.questionEn}
@@ -1210,9 +1215,9 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                   disabled={answeredCurrent || roundPhase === 'finished'}
                   onClick={() => void handleSelectOption(idx)}
                   style={cardStyle}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border-2 flex items-center justify-between gap-3 ${cardClasses}`}
+                  className={`w-full min-h-[52px] text-left px-3.5 py-2 rounded-xl border-2 flex items-center justify-between gap-3 ${cardClasses}`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <span className={`text-base font-extrabold shrink-0 ${letterClasses}`}>
                       {letter}
                     </span>
@@ -1220,122 +1225,123 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
                       {currentQuestion.options[idx]}
                     </span>
                   </div>
-                  {statusBadge}
+                  <div className="w-[130px] sm:w-[144px] shrink-0 flex justify-end">
+                    {statusBadge}
+                  </div>
                 </button>
               );
             })}
           </div>
 
-          <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {roundPhase === 'idle' ? (
-                <button
-                  type="button"
-                  onClick={() => void handleStartTurn()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  Start 2-Min Timer
-                </button>
-              ) : roundPhase === 'finished' ? (
-                <button
-                  type="button"
-                  disabled={!turnSubmitted || !nextEligibleCouple}
-                  onClick={() => void handleNextCouple()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Next Couple{nextEligibleCouple ? ` (#${nextEligibleCouple.srNo})` : ''}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handlePauseToggle()}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm border ${
-                    roundPhase === 'paused'
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-200'
-                      : 'bg-amber-400/20 text-amber-200 border-amber-400'
-                  }`}
-                >
-                  {roundPhase === 'paused' ? (
-                    <>
-                      <Play className="w-4 h-4 fill-current" /> Resume
-                    </>
-                  ) : (
-                    <>
-                      <Pause className="w-4 h-4" /> Pause
-                    </>
-                  )}
-                </button>
-              )}
-
+          {/* 100% Locked 5-Column Control Row: fixed positions & widths across every click/skip/answer state */}
+          <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 w-full items-stretch">
+            {/* Slot 1: Start / Pause / Resume / Next Couple */}
+            {roundPhase === 'idle' ? (
               <button
                 type="button"
-                disabled={turnNeedsSubmit}
-                onClick={() => void handleResetTurn()}
-                title={turnNeedsSubmit ? 'Submit current turn points first' : 'Reset Turn'}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#081A5C] border border-amber-400/35 text-xs font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                onClick={() => void handleStartTurn()}
+                className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-lg whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset Turn
+                <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                Start 2-Min
               </button>
-
-              <span className="px-2.5 py-2 rounded-xl border bg-sky-500/15 border-sky-400/45 text-sky-200 text-xs font-bold">
-                Always Open • Random Only
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {!answeredCurrent && roundPhase !== 'finished' && (
-                <button
-                  type="button"
-                  onClick={() => void handleRevealOnly()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-900/50 border border-emerald-400/50 text-xs font-bold text-emerald-200"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  Reveal
-                </button>
-              )}
-
+            ) : roundPhase === 'finished' ? (
               <button
                 type="button"
-                disabled={
-                  roundPhase === 'finished' ||
-                  turnEntries.length >= MAX_QUESTIONS_PER_TURN ||
-                  (!answeredCurrent && skipsRemaining <= 0)
-                }
-                onClick={() => void handleSkipOrNext()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-extrabold text-xs sm:text-sm disabled:opacity-40"
+                disabled={!turnSubmitted || !nextEligibleCouple}
+                onClick={() => void handleNextCouple()}
+                className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
               >
-                {answeredCurrent ? (
+                Next{nextEligibleCouple ? ` #${nextEligibleCouple.srNo}` : ' Couple'}
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handlePauseToggle()}
+                className={`w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-xs border whitespace-nowrap ${
+                  roundPhase === 'paused'
+                    ? 'bg-emerald-400 text-slate-950 border-emerald-200'
+                    : 'bg-amber-400/20 text-amber-200 border-amber-400'
+                }`}
+              >
+                {roundPhase === 'paused' ? (
                   <>
-                    Next Q
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                ) : skipsRemaining > 0 ? (
-                  <>
-                    Skip ({skipsRemaining} left)
-                    <SkipForward className="w-4 h-4" />
+                    <Play className="w-3.5 h-3.5 fill-current shrink-0" /> Resume
                   </>
                 ) : (
-                  <>Max 2 Skips Used</>
+                  <>
+                    <Pause className="w-3.5 h-3.5 shrink-0" /> Pause
+                  </>
                 )}
               </button>
+            )}
 
-              {turnEntries.length > 0 && (
-                <button
-                  type="button"
-                  disabled={turnSubmitted}
-                  onClick={() => void handlePostRapidScoreToJudges()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-60"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  {turnSubmitted
-                    ? `Submitted ✓ (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`
-                    : `Submit (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`}
-                </button>
+            {/* Slot 2: Reset Turn */}
+            <button
+              type="button"
+              disabled={turnNeedsSubmit}
+              onClick={() => void handleResetTurn()}
+              title={turnNeedsSubmit ? 'Submit current turn points first' : 'Reset Turn'}
+              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#081A5C] border border-amber-400/35 text-xs font-bold text-white disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              Reset Turn
+            </button>
+
+            {/* Slot 3: Reveal (Always mounted cleanly in Slot 3; disabled once answered/finished so zero position jump!) */}
+            <button
+              type="button"
+              disabled={answeredCurrent || roundPhase === 'finished'}
+              onClick={() => void handleRevealOnly()}
+              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-900/50 border border-emerald-400/50 text-xs font-bold text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              Reveal
+            </button>
+
+            {/* Slot 4: Skip / Next Q */}
+            <button
+              type="button"
+              disabled={
+                roundPhase === 'finished' ||
+                turnEntries.length >= MAX_QUESTIONS_PER_TURN ||
+                (!answeredCurrent && skipsRemaining <= 0)
+              }
+              onClick={() => void handleSkipOrNext()}
+              className="w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-extrabold text-xs disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              {answeredCurrent ? (
+                <>
+                  Next Q
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </>
+              ) : skipsRemaining > 0 ? (
+                <>
+                  Skip ({skipsRemaining} left)
+                  <SkipForward className="w-3.5 h-3.5 shrink-0" />
+                </>
+              ) : (
+                <>Max Skips</>
               )}
-            </div>
+            </button>
+
+            {/* Slot 5: Submit (Always mounted cleanly in Slot 5 so clicking Answer/Skip NEVER adds a button or wraps Row 2!) */}
+            <button
+              type="button"
+              disabled={turnEntries.length === 0 || turnSubmitted}
+              onClick={() => void handlePostRapidScoreToJudges()}
+              className={`col-span-2 sm:col-span-1 w-full h-10 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap tabular-nums disabled:opacity-40 disabled:cursor-not-allowed ${
+                turnSubmitted
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-200'
+                  : 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 hover:bg-emerald-500/30'
+              }`}
+            >
+              <Save className="w-3.5 h-3.5 shrink-0" />
+              {turnSubmitted
+                ? `Done (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`
+                : `Submit (${perJudgeTurnDelta >= 0 ? `+${perJudgeTurnDelta}` : perJudgeTurnDelta}/j)`}
+            </button>
           </div>
         </div>
       )}
