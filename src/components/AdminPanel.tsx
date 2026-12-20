@@ -88,6 +88,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showFullResetGkBox, setShowFullResetGkBox] = useState(false);
   const [fullResetGkPass, setFullResetGkPass] = useState('');
   const [fullResetGkErr, setFullResetGkErr] = useState<string | null>(null);
+  const [showFullResetRapidBox, setShowFullResetRapidBox] = useState(false);
+  const [fullResetRapidPass, setFullResetRapidPass] = useState('');
+  const [fullResetRapidErr, setFullResetRapidErr] = useState<string | null>(null);
   const [resetAllStep, setResetAllStep] = useState<0 | 1 | 2 | 3>(0);
   const [resetAllPass, setResetAllPass] = useState('');
   const [resetAllErr, setResetAllErr] = useState<string | null>(null);
@@ -257,6 +260,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             const res = await onAdminAction('reset-gk-full', { passcode });
             if (res.ok) {
               notify('GK Quiz Full Reset complete: Pool + All GK Couple Scores cleared (other rounds untouched).');
+            }
+            return res;
+          }}
+          onFullResetRapidFire={async (passcode: string) => {
+            const res = await onAdminAction('reset-rapid-full', { passcode });
+            if (res.ok) {
+              notify('Rapid Fire Full Reset complete: Pool + All Rapid Fire Couple Scores cleared (other rounds untouched).');
             }
             return res;
           }}
@@ -684,38 +694,92 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-300">
-                Asked questions never repeat across reloads until you click <strong>Reset the Pool</strong> here.
+                Asked questions never repeat across reloads until you click <strong>Reset the Pool</strong> here. Use Full Reset (password required) to clear Rapid Fire member scores cleanly.
               </p>
-              {!confirmResetPool ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {!confirmResetPool ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetPool(true)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset the Pool ({state.usedQuizQuestionIds.length} Asked)
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await onAdminAction('reset-pool', {});
+                        setConfirmResetPool(false);
+                        notify('Rapid Fire Question Pool cleared (0 / 120 Asked).');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs"
+                    >
+                      Confirm Pool Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetPool(false)}
+                      className="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setConfirmResetPool(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-105"
+                  onClick={() => {
+                    setShowFullResetRapidBox((v) => !v);
+                    setFullResetRapidErr(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-950/90 border border-red-400/65 text-red-200 font-extrabold text-xs hover:bg-red-600 hover:text-white"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset the Pool ({state.usedQuizQuestionIds.length} Asked)
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Full Reset (Pool + Rapid Scores)
                 </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await onAdminAction('reset-pool', {});
-                      setConfirmResetPool(false);
-                      notify('Rapid Fire Question Pool cleared (0 / 120 Asked).');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs"
-                  >
-                    Confirm Reset the Pool
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmResetPool(false)}
-                    className="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
-                  >
-                    Cancel
-                  </button>
-                </div>
+              </div>
+
+              {showFullResetRapidBox && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setFullResetRapidErr(null);
+                    const res = await onAdminAction('reset-rapid-full', { passcode: fullResetRapidPass });
+                    if (!res.ok) {
+                      setFullResetRapidErr(res.error || 'Incorrect password.');
+                      return;
+                    }
+                    setShowFullResetRapidBox(false);
+                    setFullResetRapidPass('');
+                    notify('Rapid Fire Full Reset complete: Pool + All Rapid Fire Couple Scores cleared.');
+                  }}
+                  className="p-3 rounded-xl bg-[#030A26] border border-red-400/55 space-y-2"
+                >
+                  <div className="text-[11px] font-bold text-red-300">
+                    Enter Admin Password to reset Rapid Fire Pool + all Rapid Fire Couple Scores (other rounds stay intact):
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="password"
+                      value={fullResetRapidPass}
+                      onChange={(e) => setFullResetRapidPass(e.target.value)}
+                      placeholder="Admin password..."
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#02071A] border border-amber-400/45 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold"
+                    >
+                      Verify &amp; Reset
+                    </button>
+                  </div>
+                  {fullResetRapidErr && (
+                    <div className="text-[11px] font-bold text-red-300">{fullResetRapidErr}</div>
+                  )}
+                </form>
               )}
             </div>
 

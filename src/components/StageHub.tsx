@@ -29,6 +29,7 @@ interface StageHubProps {
   onConsumeGkPair: (pairNo: number) => Promise<void>;
   onResetGkPool: () => Promise<void>;
   onFullResetGk: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
+  onFullResetRapidFire: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
   onPostStageScore: (payload: {
     roundId: 'gkQuiz' | 'matchFollowing' | 'rapidFire';
     coupleNo: number;
@@ -66,6 +67,7 @@ export const StageHub: React.FC<StageHubProps> = ({
   onConsumeGkPair,
   onResetGkPool,
   onFullResetGk,
+  onFullResetRapidFire,
   onPostStageScore,
 }) => {
   const defaultTab: StageTab = (() => {
@@ -644,6 +646,7 @@ export const StageHub: React.FC<StageHubProps> = ({
         <RapidFireStage
           state={state}
           onConsumeQuestion={onConsumeQuestion}
+          onFullResetRapidFire={onFullResetRapidFire}
           onPostRapidFireScore={async (coupleNo, perJudgeScore, turnRecord, addUsedQuestionIds) =>
             onPostStageScore({
               roundId: 'rapidFire',

@@ -44,6 +44,7 @@ import {
 interface RapidFireStageProps {
   state: EventState;
   onConsumeQuestion: (questionId: number) => Promise<void>;
+  onFullResetRapidFire?: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
   onPostRapidFireScore: (
     coupleNo: number,
     perJudgeScore: number,
@@ -69,6 +70,7 @@ const CATEGORY_LABEL: Record<QuizQuestion['category'], string> = {
 export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   state,
   onConsumeQuestion,
+  onFullResetRapidFire,
   onPostRapidFireScore,
 }) => {
   const clientId = useMemo(() => getClientDeviceId(), []);
@@ -116,6 +118,10 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
   const [syncError, setSyncError] = useState<string | null>(null);
   const [showBankModal, setShowBankModal] = useState<boolean>(false);
   const [bankFilter, setBankFilter] = useState<string>('');
+  const [showFullResetPrompt, setShowFullResetPrompt] = useState<boolean>(false);
+  const [fullResetPasscode, setFullResetPasscode] = useState<string>('');
+  const [fullResetErr, setFullResetErr] = useState<string | null>(null);
+  const [isFullResetting, setIsFullResetting] = useState<boolean>(false);
   const [mirrorNotice, setMirrorNotice] = useState<string | null>(null);
   const [mirrorConnected, setMirrorConnected] = useState<boolean>(false);
 
@@ -706,6 +712,53 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
     );
   };
 
+  const handleConfirmFullResetRapidNow = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!onFullResetRapidFire) return;
+    setFullResetErr(null);
+    if (!fullResetPasscode.trim()) {
+      setFullResetErr('Please enter the Admin password to reset Rapid Fire scores & pool.');
+      return;
+    }
+    setIsFullResetting(true);
+    const res = await onFullResetRapidFire(fullResetPasscode);
+    setIsFullResetting(false);
+    if (!res.ok) {
+      setFullResetErr(res.error || 'Incorrect password.');
+      return;
+    }
+    setShowFullResetPrompt(false);
+    setFullResetPasscode('');
+    setFullResetErr(null);
+    safePauseVideo();
+    if (videoRef.current) {
+      try {
+        videoRef.current.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    setRoundPhase('idle');
+    phaseRef.current = 'idle';
+    setFinishReason(null);
+    setTurnRemainingMs(TOTAL_TURN_MS);
+    turnMsRef.current = TOTAL_TURN_MS;
+    setQRemainingMs(PER_QUESTION_MS);
+    qMsRef.current = PER_QUESTION_MS;
+    setTurnEntries([]);
+    entriesRef.current = [];
+    setTurnSubmitted(false);
+    setAnsweredCurrent(false);
+    answeredRef.current = false;
+    setSelectedOptionIdx(null);
+    setTimedOutCurrent(false);
+    setSyncError(null);
+    setSelectedCoupleNo(eligibleCouples[0]?.srNo ?? 1);
+    const freshIdx = QUIZ_QUESTIONS.length > 0 ? Math.floor(Math.random() * QUIZ_QUESTIONS.length) : 0;
+    setCurrentQuestionIdx(freshIdx);
+    setSavedNotification('Rapid Fire Pool + All Rapid Fire Couple Scores cleared cleanly (other rounds untouched).');
+  };
+
   const handleNextCouple = async () => {
     if (!turnSubmitted) {
       setSyncError(
@@ -1033,6 +1086,20 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
           </span>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {onFullResetRapidFire && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullResetPrompt(true);
+                  setFullResetErr(null);
+                }}
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-950/80 border border-red-400/60 text-xs font-extrabold text-red-200 hover:bg-red-600 hover:text-white transition whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                Full Reset (+ Scores)
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -1559,6 +1626,64 @@ export const RapidFireStage: React.FC<RapidFireStageProps> = ({
               })}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Password-Protected Full Rapid Fire Reset Modal (Exact same confirmation flow as GK Quiz) */}
+      {showFullResetPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => void handleConfirmFullResetRapidNow(e)}
+            className="gala-surface rounded-2xl bg-[#040B27] w-full max-w-md p-5 border-2 border-red-400/75 shadow-2xl space-y-4"
+          >
+            <div>
+              <h3 className="font-bold text-red-300 text-base flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                Full Reset Rapid Fire (Pool + Rapid Scores)
+              </h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Clears the 120-question Rapid Fire pool AND resets all finalists&apos; Rapid Fire scores to make Rapid Fire brand new. All other rounds (Primary R1–R5, GF1, GF2, Surprise) stay untouched.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase text-amber-300">
+                Enter Admin Password to Confirm
+              </label>
+              <input
+                type="password"
+                autoFocus
+                value={fullResetPasscode}
+                onChange={(e) => setFullResetPasscode(e.target.value)}
+                placeholder="Admin password..."
+                className="w-full px-3 py-2 rounded-lg bg-[#02071A] border border-amber-400/50 text-sm text-white"
+              />
+              {fullResetErr && (
+                <div className="text-xs font-bold text-red-300">{fullResetErr}</div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFullResetPrompt(false);
+                  setFullResetPasscode('');
+                  setFullResetErr(null);
+                }}
+                className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isFullResetting}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-extrabold disabled:opacity-60"
+              >
+                {isFullResetting ? 'Resetting...' : 'Verify & Full Reset Rapid Fire'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

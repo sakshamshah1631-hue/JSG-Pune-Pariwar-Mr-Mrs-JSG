@@ -1497,6 +1497,53 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
       }
 
+      if (action === 'reset-rapid-full') {
+        if (String(body?.passcode || '') !== PASSCODES.admin) {
+          return sendJson(res, 403, {
+            error: 'Incorrect Admin Password! Rapid Fire scores and pool were NOT reset.',
+          });
+        }
+        currentState.usedQuizQuestionIds = [];
+        for (const j of JUDGES) {
+          currentState.judgeRounds[j] = currentState.judgeRounds[j] || {};
+          currentState.judgeRounds[j].rapidFire = {};
+          for (const c of currentState.couples) {
+            currentState.judgeRounds[j].rapidFire[c.srNo] = createEmptyEntry('rapidFire');
+          }
+        }
+        if (currentState.quizRecords && typeof currentState.quizRecords === 'object') {
+          for (const key of Object.keys(currentState.quizRecords)) {
+            if (key.startsWith('rapidFire_')) {
+              delete currentState.quizRecords[key];
+            }
+          }
+        }
+        rapidFireLive = {
+          syncVersion: rapidFireLive.syncVersion + 1,
+          serverNowMs: Date.now(),
+          originClientId: 'server-rapid-reset',
+          selectedCoupleNo: getEffectiveTop10(currentState)[0] ?? 1,
+          roundPhase: 'idle',
+          finishReason: null,
+          turnRemainingMs: 120_000,
+          qRemainingMs: 30_000,
+          currentQuestionId: null,
+          answeredCurrent: false,
+          selectedOptionIdx: null,
+          timedOutCurrent: false,
+          turnEntries: [],
+          turnSubmitted: false,
+          videoCorner: rapidFireLive.videoCorner || 'right',
+          shuffleDraw: true,
+          scrollPercent: 0,
+          lastActionLabel: 'Full Reset Rapid Fire (Pool + Scores)',
+          lastActionAtMs: Date.now(),
+        };
+        touchAndSave();
+        broadcastRapidFireLive();
+        return sendJson(res, 200, { ok: true, state: getAuthorizedState('admin') });
+      }
+
       if (action === 'hide-ranks') {
         currentState.hideRanksOnViewer = Boolean(body.hideRanksOnViewer);
         touchAndSave();
