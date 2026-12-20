@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronRight,
   Flame,
   Mic,
   Music,
@@ -13,7 +14,6 @@ import {
 } from 'lucide-react';
 import { EventState, QuizTurnRecord, RoundId } from '../types/event';
 import {
-  checkRoundUnlockGate,
   formatMMSS,
   getEligibleCouplesForRound,
   getFinaleCoupleDisplayName,
@@ -61,6 +61,14 @@ const STAGE_TAB_ORDER: StageTab[] = [
 
 const DANCE_DURATION_MS = 90_000;
 
+const MATCH_SLIDES = [
+  '/images/match-slide-1.jpg',
+  '/images/match-slide-2.jpg',
+  '/images/match-slide-3.jpg',
+  '/images/match-slide-4.jpg',
+  '/images/match-slide-5.jpg',
+] as const;
+
 export const StageHub: React.FC<StageHubProps> = ({
   state,
   onConsumeQuestion,
@@ -88,6 +96,8 @@ export const StageHub: React.FC<StageHubProps> = ({
   })();
 
   const [tab, setTab] = useState<StageTab>(defaultTab);
+  const [matchSlideIdx, setMatchSlideIdx] = useState<number>(0);
+  const [matchAutoStartTick, setMatchAutoStartTick] = useState<number>(0);
 
   useEffect(() => {
     if (!isRoundEnabled(state, tab)) {
@@ -159,8 +169,6 @@ export const StageHub: React.FC<StageHubProps> = ({
     return () => window.clearInterval(id);
   }, [dancePhase]);
 
-  const matchGate = checkRoundUnlockGate(state, 'matchFollowing');
-
   const renderPrimaryTimedStage = (roundId: 'introduction' | 'hunarTalent') => {
     const isIntro = roundId === 'introduction';
     return (
@@ -208,7 +216,7 @@ export const StageHub: React.FC<StageHubProps> = ({
       { id: 'introduction', label: 'Primary R2: Introduction', sub: '2-Min LED Heart Timer • 300 Max' },
       { id: 'gkQuiz', label: 'Primary R3: GK + Logic', sub: '1-Min Heart Timer • +100/j' },
       { id: 'hunarTalent', label: 'Primary R4: Hunar / Talent', sub: '2-Min LED Heart Timer • 200 Max' },
-      { id: 'matchFollowing', label: 'GF1: Match Following', sub: '1.5-Min LED Timer • -100 to 200' },
+      { id: 'matchFollowing', label: 'GF1: Match Following', sub: '5 Slides • 2-Min LED Heart Timer' },
       { id: 'danceChance', label: 'GF2: Dance Pe Chance', sub: '1.5-Min Batch Timer • 200 Max' },
       { id: 'rapidFire', label: 'Final: Rapid Fire (2-Min Sync)', sub: '2-Device Live Mirror + Video' },
       {
@@ -268,120 +276,47 @@ export const StageHub: React.FC<StageHubProps> = ({
       {/* PRIMARY ROUND 4: HUNAR / TALENT (2-MINUTE LED HEART TIMER) */}
       {tab === 'hunarTalent' && renderPrimaryTimedStage('hunarTalent')}
 
-      {/* GF1: MATCH THE FOLLOWING — JUDGE-ONLY SCORING MONITOR + 1.5-MIN LED HEART TIMER */}
+      {/* GF1: MATCH THE FOLLOWING — 5 SEQUENTIAL SLIDES + AUTO-STARTING 2-MIN TICK-TICK LED HEART TIMER */}
       {tab === 'matchFollowing' && (
-        <section className="gala-surface rounded-2xl p-5 sm:p-6 space-y-5 border-2 border-amber-400/45">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Grand Finale Round 1 • Top 10 Toppers (3 + 4 + 3) • 1.5-Min Heart Timer
+        <section className="gala-surface rounded-2xl p-4 sm:p-5 border-2 border-amber-400/45">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 items-center">
+            <div className="space-y-3">
+              <div className="rounded-xl overflow-hidden border border-amber-400/45 bg-black shadow-2xl">
+                <img
+                  src={MATCH_SLIDES[matchSlideIdx]}
+                  alt={`Match the Following Slide ${matchSlideIdx + 1}`}
+                  className="w-full h-auto block object-contain"
+                />
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-white mt-0.5">
-                GF1: Match the Following (Judges Only • -100 to 200)
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Admin does <strong>NOT</strong> score Match the Following. Start the <strong>1:30 LED Heart Timer</strong> on stage while all 3 Judges mark independently (<strong>-100 to 200/judge</strong> using <strong>+100 / -50</strong>) — scores publish only when <strong>all 3 judges match the exact same number</strong>.
-              </p>
-            </div>
-          </div>
 
-          {!matchGate.allowed && (
-            <div className="rounded-xl p-3 bg-amber-950/60 border border-amber-400/50 text-xs text-amber-100">
-              Pending Primary Submission Gate: {matchGate.blockingRoundName} still has unsubmitted couples.
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {top10Couples.map((c) => {
-                const all3 = ['mansvi', 'kamlesh', 'manesh'] as const;
-                const entries = all3.map((j) => ({
-                  id: j,
-                  label: j === 'mansvi' ? 'Mansvi' : j === 'kamlesh' ? 'Kamlesh' : 'Manesh',
-                  e: state.judgeRounds?.[j]?.matchFollowing?.[c.srNo],
-                }));
-                const allSub = entries.every((x) => Boolean(x.e?.isSubmitted));
-                const vals = entries
-                  .map((x) =>
-                    x.e?.pendingMatchScore !== null && x.e?.pendingMatchScore !== undefined
-                      ? x.e.pendingMatchScore
-                      : x.e?.isSubmitted && x.e?.submitted
-                      ? x.e.submitted.matchScore ?? null
-                      : null
-                  )
-                  .filter((v): v is number => v !== null);
-                const hasMismatch = vals.length > 1 && new Set(vals).size > 1;
-                const matchedVal = allSub ? entries[0].e?.submitted?.matchScore ?? 0 : null;
-
-                return (
-                  <div
-                    key={c.srNo}
-                    className={`rounded-xl p-3.5 border flex flex-col gap-2 ${
-                      allSub
-                        ? 'bg-emerald-950/25 border-emerald-400/50'
-                        : hasMismatch
-                        ? 'bg-red-950/25 border-red-400/60'
-                        : 'bg-[#030A26] border-amber-400/30'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm text-white">
-                        #{c.srNo} — {getFinaleCoupleDisplayName(c.srNo, c.name)}
-                      </span>
-                      {allSub ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold">
-                          3/3 Matched ({matchedVal}/j)
-                        </span>
-                      ) : hasMismatch ? (
-                        <span className="px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/60 text-red-300 text-[10px] font-extrabold">
-                          Mismatch — Judges Re-Checking
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold">
-                          Waiting for Judges
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 text-[11px]">
-                      {entries.map((x) => {
-                        const isSub = Boolean(x.e?.isSubmitted);
-                        const hasPend =
-                          x.e?.pendingMatchScore !== null && x.e?.pendingMatchScore !== undefined;
-                        return (
-                          <span
-                            key={x.id}
-                            className={`px-2 py-0.5 rounded-full border font-semibold ${
-                              isSub
-                                ? 'bg-emerald-950 border-emerald-400/50 text-emerald-300'
-                                : hasPend
-                                ? 'bg-amber-950 border-amber-400/50 text-amber-200'
-                                : 'bg-slate-900 border-slate-600 text-slate-300'
-                            }`}
-                          >
-                            {x.label}:{' '}
-                            {isSub
-                              ? `Submitted (${x.e?.submitted?.matchScore ?? 0})`
-                              : hasPend
-                              ? `Entered (${x.e?.pendingMatchScore})`
-                              : 'Pending'}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs sm:text-sm font-extrabold text-amber-300">
+                  Slide {matchSlideIdx + 1} / {MATCH_SLIDES.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMatchSlideIdx((prev) => (prev + 1) % MATCH_SLIDES.length);
+                    setMatchAutoStartTick((t) => t + 1);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg hover:brightness-105"
+                >
+                  Next Slide
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <LedHeartTimerCard
               key="gf1-led-timer"
-              title="GF1 Match • 1.5-Min Heart"
-              clockLabel="1.5-Min Clock"
-              durationMs={90_000}
-              startOffsetSec={30}
-              startButtonLabel="Start 1.5-Min"
+              title="Match the Following • 2-Min"
+              clockLabel="2-Min Clock"
+              durationMs={120_000}
+              startOffsetSec={0}
+              autoStartSignal={matchAutoStartTick}
+              startButtonLabel="Start 2-Min"
               resetButtonLabel="Reset"
-              subtitle="LED Heart 01:30 → 00:00 • Match Following"
+              subtitle="02:00 → 00:00 • Auto-starts on Next Slide"
             />
           </div>
         </section>

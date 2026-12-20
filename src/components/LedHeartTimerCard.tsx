@@ -7,6 +7,7 @@ interface LedHeartTimerCardProps {
   clockLabel: string;
   durationMs: number;
   startOffsetSec?: number;
+  autoStartSignal?: number;
   startButtonLabel: string;
   resetButtonLabel: string;
   subtitle?: string;
@@ -17,6 +18,7 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
   clockLabel,
   durationMs,
   startOffsetSec = 0,
+  autoStartSignal = 0,
   startButtonLabel,
   resetButtonLabel,
   subtitle = 'LED Heart Countdown • Tick-Tick Audio',
@@ -28,6 +30,63 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
   const timerMsRef = useRef<number>(durationMs);
   const lastTickRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mutedRef = useRef<boolean>(muted);
+  mutedRef.current = muted;
+  const prevAutoStartRef = useRef<number>(autoStartSignal);
+
+  const cancelTimeUpAnnouncement = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // ignore speech cleanup errors
+    }
+  }, []);
+
+  const announceTimeUp = useCallback(() => {
+    if (mutedRef.current) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [0, 0.28].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(idx === 0 ? 880 : 1046.5, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.23);
+        });
+        window.setTimeout(() => {
+          void ctx.close().catch(() => undefined);
+        }, 900);
+      }
+    } catch {
+      // ignore Web Audio errors
+    }
+
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance('Time up! Time up!');
+        utter.rate = 1.05;
+        utter.pitch = 1.05;
+        utter.volume = 1;
+        window.speechSynthesis.speak(utter);
+      }
+    } catch {
+      // ignore speech errors
+    }
+  }, []);
 
   const seekToStart = useCallback(() => {
     const v = videoRef.current;
@@ -47,14 +106,16 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
     setTimerMs(durationMs);
     setPhase('idle');
     seekToStart();
+    cancelTimeUpAnnouncement();
     return () => {
+      cancelTimeUpAnnouncement();
       try {
         videoRef.current?.pause();
       } catch {
         // ignore
       }
     };
-  }, [durationMs, seekToStart]);
+  }, [durationMs, seekToStart, cancelTimeUpAnnouncement]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -82,12 +143,43 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
         } catch {
           // ignore
         }
+        announceTimeUp();
       }
     }, 80);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, announceTimeUp]);
+
+  useEffect(() => {
+    if (!autoStartSignal || autoStartSignal === prevAutoStartRef.current) return;
+    prevAutoStartRef.current = autoStartSignal;
+    cancelTimeUpAnnouncement();
+    timerMsRef.current = durationMs;
+    lastTickRef.current = performance.now();
+    setTimerMs(durationMs);
+    setPhase('running');
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      if (v.readyState >= 1) {
+        v.currentTime = startOffsetSec;
+      }
+      v.muted = mutedRef.current;
+      void v.play().catch(async () => {
+        try {
+          v.muted = true;
+          setMuted(true);
+          await v.play();
+        } catch {
+          // Fallback so countdown keeps running even if browser blocks autoplay
+        }
+      });
+    } catch {
+      // ignore play errors
+    }
+  }, [autoStartSignal, durationMs, startOffsetSec, cancelTimeUpAnnouncement]);
 
   const handleStartOrResume = async () => {
+    cancelTimeUpAnnouncement();
     if (phase === 'ended' || timerMsRef.current <= 0) {
       timerMsRef.current = durationMs;
       setTimerMs(durationMs);
@@ -125,6 +217,7 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
   };
 
   const handleReset = () => {
+    cancelTimeUpAnnouncement();
     setPhase('idle');
     timerMsRef.current = durationMs;
     setTimerMs(durationMs);
@@ -200,14 +293,16 @@ export const LedHeartTimerCard: React.FC<LedHeartTimerCardProps> = ({
           </span>
           <span
             className={`font-display text-2xl font-black tabular-nums ${
-              phase === 'ended' || secLeft <= 10
+              phase === 'ended'
+                ? 'text-red-400 animate-pulse'
+                : secLeft <= 10
                 ? 'text-red-400'
                 : secLeft <= 20
                 ? 'text-orange-300'
                 : 'text-amber-300'
             }`}
           >
-            {phase === 'ended' ? 'TIME UP' : formatMMSS(secLeft)}
+            {phase === 'ended' ? 'TIME UP! TIME UP!' : formatMMSS(secLeft)}
           </span>
         </div>
 

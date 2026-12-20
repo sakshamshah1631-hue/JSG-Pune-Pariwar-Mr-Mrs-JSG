@@ -194,7 +194,7 @@ export const ROUNDS: RoundMeta[] = [
     maxPerJudge: 200,
     maxCombined: 600,
     allowsNegative: true,
-    stageControlledNote: '1.5-Minute (01:30) LED Heart Timer Video • Limit -100 to 200/j (+100 / -50) • All 3 judges must match.',
+    stageControlledNote: '5 Match Slides • 2-Minute (02:00) Tick-Tick LED Heart Timer • Limit -100 to 200/j (+100 / -50) • All 3 judges must match.',
     description: 'Grand Finale opener (-100 to 200/judge using +100 / -50; all 3 judges must match).',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'matchFollowing'),
   },
