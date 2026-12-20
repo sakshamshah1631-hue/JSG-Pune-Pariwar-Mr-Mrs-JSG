@@ -142,7 +142,8 @@ export const ROUNDS: RoundMeta[] = [
     shortName: 'Introduction',
     maxPerJudge: 300,
     maxCombined: 900,
-    description: 'Confidence (150) and Intro (150) — 300 per judge (900 total) in multiples of 10.',
+    stageControlledNote: '2-Minute (02:00) Tick-Tick LED Heart Timer Video.',
+    description: 'Confidence (150) and Intro (150) — 300 per judge (900 total) in multiples of 10 • 2-Min Timer.',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'introduction'),
   },
   {
@@ -167,7 +168,8 @@ export const ROUNDS: RoundMeta[] = [
     shortName: 'Hunar / Talent',
     maxPerJudge: 200,
     maxCombined: 600,
-    description: 'Couple Talent Showcase (0–200 per judge, 10-table scoring).',
+    stageControlledNote: '2-Minute (02:00) Tick-Tick LED Heart Timer Video.',
+    description: 'Couple Talent Showcase (0–200 per judge, 10-table scoring) • 2-Min LED Heart Timer.',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'hunarTalent'),
   },
   {
@@ -192,7 +194,7 @@ export const ROUNDS: RoundMeta[] = [
     maxPerJudge: 200,
     maxCombined: 600,
     allowsNegative: true,
-    stageControlledNote: 'Limit -100 to 200 per judge (+100 / -50) • Judges only: all 3 judges must enter & match the exact same score.',
+    stageControlledNote: '1.5-Minute (01:30) LED Heart Timer Video • Limit -100 to 200/j (+100 / -50) • All 3 judges must match.',
     description: 'Grand Finale opener (-100 to 200/judge using +100 / -50; all 3 judges must match).',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'matchFollowing'),
   },

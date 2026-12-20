@@ -233,7 +233,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             }`}
           >
             <Sparkles className="w-4 h-4" />
-            Stage &amp; Quizzes (GK → GF1 → GF2 → Final Rapid Fire)
+            Stage &amp; Quizzes (R2 Intro → R3 GK → R4 Hunar → GF1 → GF2 → Final Rapid Fire)
           </button>
         </div>
       </section>
