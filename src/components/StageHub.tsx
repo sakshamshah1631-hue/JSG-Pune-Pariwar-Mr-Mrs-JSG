@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Flame,
   Mic,
@@ -293,17 +294,32 @@ export const StageHub: React.FC<StageHubProps> = ({
                 <span className="text-xs sm:text-sm font-extrabold text-amber-300">
                   Slide {matchSlideIdx + 1} / {MATCH_SLIDES.length}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMatchSlideIdx((prev) => (prev + 1) % MATCH_SLIDES.length);
-                    setMatchAutoStartTick((t) => t + 1);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg hover:brightness-105"
-                >
-                  Next Slide
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMatchSlideIdx(
+                        (prev) => (prev - 1 + MATCH_SLIDES.length) % MATCH_SLIDES.length
+                      );
+                      setMatchAutoStartTick((t) => t + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#040D32] border border-amber-400/55 text-amber-200 font-extrabold text-sm shadow hover:bg-amber-400/15 hover:border-amber-300"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous Slide
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMatchSlideIdx((prev) => (prev + 1) % MATCH_SLIDES.length);
+                      setMatchAutoStartTick((t) => t + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg hover:brightness-105"
+                  >
+                    Next Slide
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -316,7 +332,7 @@ export const StageHub: React.FC<StageHubProps> = ({
               autoStartSignal={matchAutoStartTick}
               startButtonLabel="Start 2-Min"
               resetButtonLabel="Reset"
-              subtitle="02:00 → 00:00 • Auto-starts on Next Slide"
+              subtitle="02:00 → 00:00 • Auto-starts on Slide Change"
             />
           </div>
         </section>
