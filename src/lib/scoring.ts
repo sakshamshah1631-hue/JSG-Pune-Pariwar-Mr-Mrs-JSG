@@ -34,8 +34,10 @@ export function isRoundUnlockedOverride(state: EventState, roundId: RoundId): bo
 export function snapToTenTable(field: ScoreField, raw: number): number {
   const crit = CRITERIA_BY_KEY[field];
   if (!Number.isFinite(raw)) return 0;
-  const rounded = Math.round(raw / 10) * 10;
-  return Math.max(crit.min, Math.min(crit.max, rounded));
+  const step = crit.step || 10;
+  const rounded = Math.round(raw / step) * step;
+  const clamped = Math.max(crit.min, Math.min(crit.max, rounded));
+  return clamped === 0 ? 0 : clamped;
 }
 
 export function createEmptyEntry(roundId: RoundId): RoundSubmissionEntry {

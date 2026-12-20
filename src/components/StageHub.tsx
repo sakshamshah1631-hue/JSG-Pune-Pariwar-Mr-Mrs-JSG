@@ -140,7 +140,7 @@ export const StageHub: React.FC<StageHubProps> = ({
   const stageTabs = (
     [
       { id: 'gkQuiz', label: 'Primary R3: GK + Logic', sub: '1-Min Heart Timer • +100/j' },
-      { id: 'matchFollowing', label: 'GF1: Match Following', sub: '+100 / -50 Top 10' },
+      { id: 'matchFollowing', label: 'GF1: Match Following', sub: '-100 to 200 (+100 / -50)' },
       { id: 'danceChance', label: 'GF2: Dance Pe Chance', sub: '1.5-Min Timer • 200 Max' },
       { id: 'rapidFire', label: 'Final: Rapid Fire (2-Min Sync)', sub: '2-Device Live Mirror + Video' },
       {
@@ -203,10 +203,10 @@ export const StageHub: React.FC<StageHubProps> = ({
                 Grand Finale Round 1 • Top 10 Toppers (3 + 4 + 3)
               </div>
               <h2 className="font-display text-2xl font-extrabold text-white mt-0.5">
-                GF1: Match the Following (Judges Only • Max 200/j)
+                GF1: Match the Following (Judges Only • -100 to 200)
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Admin does <strong>NOT</strong> score Match the Following. All 3 Judges mark independently on their Judge Panels (Max <strong>200/judge</strong>) — scores publish only when <strong>all 3 judges match the exact same number</strong>.
+                Admin does <strong>NOT</strong> score Match the Following. All 3 Judges mark independently on their Judge Panels (<strong>-100 to 200/judge</strong> using <strong>+100 / -50</strong>) — scores publish only when <strong>all 3 judges match the exact same number</strong>.
               </p>
             </div>
           </div>

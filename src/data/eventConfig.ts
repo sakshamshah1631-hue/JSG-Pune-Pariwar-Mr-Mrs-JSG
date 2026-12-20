@@ -15,7 +15,7 @@ export interface CriterionMeta {
   label: string;
   min: number;
   max: number;
-  step: 10;
+  step: 10 | 50;
   allowNegative?: boolean;
   roundId: RoundId;
 }
@@ -78,9 +78,9 @@ export const CRITERIA_LIST: CriterionMeta[] = [
   {
     key: 'matchScore',
     label: 'Match the Following (+100 / -50)',
-    min: -500,
+    min: -100,
     max: 200,
-    step: 10,
+    step: 50,
     allowNegative: true,
     roundId: 'matchFollowing',
   },
@@ -192,8 +192,8 @@ export const ROUNDS: RoundMeta[] = [
     maxPerJudge: 200,
     maxCombined: 600,
     allowsNegative: true,
-    stageControlledNote: 'Max 200 per judge (600 total) • Judges only: all 3 judges must enter & match the exact same score.',
-    description: 'Grand Finale opener (Max 200/judge = 600 total) — Judges mark independently; all 3 numbers must match.',
+    stageControlledNote: 'Limit -100 to 200 per judge (+100 / -50) • Judges only: all 3 judges must enter & match the exact same score.',
+    description: 'Grand Finale opener (-100 to 200/judge using +100 / -50; all 3 judges must match).',
     criteria: CRITERIA_LIST.filter((c) => c.roundId === 'matchFollowing'),
   },
   {

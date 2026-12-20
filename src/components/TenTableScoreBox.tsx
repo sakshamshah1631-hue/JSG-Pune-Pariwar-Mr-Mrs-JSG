@@ -19,6 +19,9 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
   accentHex = '#F5C542',
 }) => {
   const meta = CRITERIA_BY_KEY[field];
+  const isMatchScore = field === 'matchScore';
+  const negStep = isMatchScore ? -50 : -10;
+  const posStep = isMatchScore ? 100 : 10;
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(String(value));
   const [snapNotice, setSnapNotice] = useState<string | null>(null);
@@ -48,7 +51,11 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
   const commitValue = (rawNum: number, warnIfAdjusted = false) => {
     const snapped = snapToTenTable(field, rawNum);
     if (warnIfAdjusted && snapped !== rawNum) {
-      showNotice(`10-table only -> ${snapped}`);
+      showNotice(
+        isMatchScore
+          ? `Limit ${meta.min} to ${meta.max} (+100/-50) -> ${snapped}`
+          : `10-table only -> ${snapped}`
+      );
     }
     setDraft(String(snapped));
     onChange(snapped);
@@ -61,7 +68,7 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
     setDraft(raw);
     if (raw === '' || raw === '-') return;
     const parsed = parseInt(raw, 10);
-    if (Number.isFinite(parsed) && parsed % 10 === 0 && parsed >= meta.min && parsed <= meta.max) {
+    if (Number.isFinite(parsed) && parsed % meta.step === 0 && parsed >= meta.min && parsed <= meta.max) {
       onChange(parsed);
     }
   };
@@ -101,7 +108,9 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
         <div>
           <div className="text-xs font-bold text-white uppercase tracking-wide">{meta.label}</div>
           <div className="text-[11px] text-slate-400">
-            10-table ({meta.min} to {meta.max})
+            {isMatchScore
+              ? `Limit ${meta.min} to ${meta.max} (+100 / -50)`
+              : `10-table (${meta.min} to ${meta.max})`}
             {snapNotice && (
               <span className="ml-2 text-amber-300 font-bold">{snapNotice}</span>
             )}
@@ -112,16 +121,20 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
         </div>
       </div>
 
-      {/* -10 / Exact 10-Multiple Input / +10 */}
+      {/* Decrement / Exact Input / Increment */}
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => handleStep(-10)}
+          onClick={() => handleStep(negStep)}
           disabled={disabled || value <= meta.min}
-          className="w-8 h-9 rounded-lg bg-[#081A5C] border border-slate-500/60 text-[11px] font-extrabold text-white flex items-center justify-center hover:border-amber-400/70 disabled:opacity-35 shrink-0"
-          title="Subtract 10"
+          className={`h-9 rounded-lg border text-[11px] font-extrabold flex items-center justify-center disabled:opacity-35 shrink-0 ${
+            isMatchScore
+              ? 'min-w-[3rem] px-2 bg-red-950/80 border-red-400/70 text-red-200 hover:border-red-300'
+              : 'w-8 bg-[#081A5C] border-slate-500/60 text-white hover:border-amber-400/70'
+          }`}
+          title={`Subtract ${Math.abs(negStep)}`}
         >
-          -10
+          {negStep}
         </button>
 
         <input
@@ -139,27 +152,31 @@ export const TenTableScoreBox: React.FC<TenTableScoreBoxProps> = ({
           onKeyDown={(e) => {
             if (e.key === 'ArrowUp') {
               e.preventDefault();
-              handleStep(10);
+              handleStep(posStep);
             } else if (e.key === 'ArrowDown') {
               e.preventDefault();
-              handleStep(-10);
+              handleStep(negStep);
             } else if (e.key === 'Enter') {
               e.currentTarget.blur();
             }
           }}
           placeholder="0"
-          aria-label={`${meta.label} score (10 table)`}
+          aria-label={`${meta.label} score`}
           className="w-full min-w-[44px] h-9 px-1 text-center text-base font-extrabold text-white bg-[#02071A] border border-amber-400/45 rounded-lg focus:outline-none focus:border-amber-300 tabular-nums disabled:opacity-60"
         />
 
         <button
           type="button"
-          onClick={() => handleStep(10)}
+          onClick={() => handleStep(posStep)}
           disabled={disabled || value >= meta.max}
-          className="w-8 h-9 rounded-lg bg-[#081A5C] border border-slate-500/60 text-[11px] font-extrabold text-white flex items-center justify-center hover:border-amber-400/70 disabled:opacity-35 shrink-0"
-          title="Add 10"
+          className={`h-9 rounded-lg border text-[11px] font-extrabold flex items-center justify-center disabled:opacity-35 shrink-0 ${
+            isMatchScore
+              ? 'min-w-[3.25rem] px-2 bg-emerald-950/80 border-emerald-400/70 text-emerald-200 hover:border-emerald-300'
+              : 'w-8 bg-[#081A5C] border-slate-500/60 text-white hover:border-amber-400/70'
+          }`}
+          title={`Add ${posStep}`}
         >
-          +10
+          +{posStep}
         </button>
       </div>
 
